@@ -56,7 +56,7 @@ jobs:
           out_dir.mkdir(exist_ok=True)
           tl_path = build / "timeline.json"
           raw = json.loads(tl_path.read_text(encoding="utf-8"))
-          segs = raw["segments"] if isinstance(raw, dict) and "segments" in raw else raw
+          segs = raw["timeline"] if isinstance(raw, dict) and "timeline" in raw else (raw["segments"] if isinstance(raw, dict) and "segments" in raw else raw)
 
           # Build strictly non-overlapping single-line captions (max ~34 chars per line)
           captions = []

@@ -1,0 +1,127 @@
+{
+  "title": "Tiket Pesawat Seumur Hidup yang Bikin Maskapai Rugi Miliaran",
+  "aspect_ratio": "9:16",
+  "resolution": [1080, 1920],
+  "fps": 30,
+  "voices": {
+    "narrator": {
+      "gemini_voice": "Puck",
+      "edge_voice": "id-ID-ArdiNeural",
+      "edge_rate": "+8%",
+      "edge_pitch": "+2Hz"
+    },
+    "bima": {
+      "gemini_voice": "Fenrir",
+      "edge_voice": "id-ID-ArdiNeural",
+      "edge_rate": "+4%",
+      "edge_pitch": "-4Hz"
+    },
+    "hendra": {
+      "gemini_voice": "Charon",
+      "edge_voice": "id-ID-ArdiNeural",
+      "edge_rate": "+0%",
+      "edge_pitch": "-8Hz"
+    }
+  },
+  "lines": [
+    {
+      "id": 1,
+      "scene": "airport_hook",
+      "speaker": "narrator",
+      "text": "Bayar sekali seumur hidup, bisa terbang gratis ke mana saja. Dan maskapai ini akhirnya menyesal seumur hidup.",
+      "sfx": "whoosh_hit",
+      "bima_pose": "smug_card",
+      "hendra_pose": "idle"
+    },
+    {
+      "id": 2,
+      "scene": "office_deal",
+      "speaker": "narrator",
+      "text": "Terinspirasi kisah nyata tiket kelas satu tak terbatas tahun delapan puluhan. Harganya sekitar dua ratus lima puluh ribu dolar, plus seratus lima puluh ribu untuk kursi pendamping.",
+      "sfx": "cash_register",
+      "bima_pose": "offer_case",
+      "hendra_pose": "happy_stamp"
+    },
+    {
+      "id": 3,
+      "scene": "office_deal",
+      "speaker": "bima",
+      "text": "Serius nih Pak, bebas terbang kapan pun seumur hidup?",
+      "sfx": "pop",
+      "bima_pose": "point_smug",
+      "hendra_pose": "nod_confident"
+    },
+    {
+      "id": 4,
+      "scene": "office_deal",
+      "speaker": "hendra",
+      "text": "Tentu! Mana mungkin ada orang segila itu terbang tiap hari.",
+      "sfx": "stamp",
+      "bima_pose": "grin",
+      "hendra_pose": "laugh_cocky"
+    },
+    {
+      "id": 5,
+      "scene": "map_cutaway",
+      "speaker": "narrator",
+      "text": "Salah besar. Selama dua dekade lebih, lebih dari sepuluh ribu penerbangan dipesan dan tiga puluh juta mil dikumpulkan.",
+      "sfx": "radar_sweep",
+      "bima_pose": "hidden",
+      "hendra_pose": "hidden"
+    },
+    {
+      "id": 6,
+      "scene": "cabin_luxury",
+      "speaker": "narrator",
+      "text": "Dia bahkan terbang lintas kota cuma buat makan siang, dan kadang memberi kursi kelas satu ke orang asing di bandara.",
+      "sfx": "plane_chime",
+      "bima_pose": "eat_chill",
+      "hendra_pose": "hidden"
+    },
+    {
+      "id": 7,
+      "scene": "cabin_luxury",
+      "speaker": "bima",
+      "text": "Mas, ikut ke Paris yuk, kursi sebelah kosong nih!",
+      "sfx": "pop",
+      "bima_pose": "wave_happy",
+      "hendra_pose": "hidden"
+    },
+    {
+      "id": 8,
+      "scene": "corkboard_loss",
+      "speaker": "narrator",
+      "text": "Auditor maskapai langsung panik. Hitungannya, satu tiket itu bikin rugi satu juta dolar per tahun, total ditaksir tembus dua puluh satu juta dolar.",
+      "sfx": "alarm_soft",
+      "bima_pose": "hidden",
+      "hendra_pose": "hidden"
+    },
+    {
+      "id": 9,
+      "scene": "gate_twist",
+      "speaker": "hendra",
+      "text": "Maaf Pak Bima. Sesuai klausul dua belas, tiket Anda resmi kami cabut detik ini juga.",
+      "sfx": "dramatic_boom",
+      "bima_pose": "shocked",
+      "hendra_pose": "angry_point"
+    },
+    {
+      "id": 10,
+      "scene": "gate_twist",
+      "speaker": "bima",
+      "text": "Lah, salah saya apa?! Kan kalian sendiri yang bilang seumur hidup!",
+      "sfx": "record_scratch",
+      "bima_pose": "panicked_arms",
+      "hendra_pose": "cold_hold"
+    },
+    {
+      "id": 11,
+      "scene": "gate_twist",
+      "speaker": "narrator",
+      "text": "Kartu emasnya dicabut di gerbang boarding. Kadang promo terbaik justru jadi mimpi buruk terbesar penjualnya.",
+      "sfx": "outro_sting",
+      "bima_pose": "deflated",
+      "hendra_pose": "walk_off"
+    }
+  ]
+}

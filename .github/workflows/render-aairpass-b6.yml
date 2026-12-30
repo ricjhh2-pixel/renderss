@@ -32,7 +32,7 @@ jobs:
         with:
           python-version: "3.11"
 
-      - name: Optimize Cycles CPU settings (fast Run #2 preset)
+      - name: Optimize Cycles CPU settings (fast Run #3 preset)
         run: |
           python3 - << 'EOF'
           import re
@@ -43,15 +43,15 @@ jobs:
           src = bs_path.read_text(encoding="utf-8")
 
           replacements = [
-              (r"(resolution_x\s*=\s*)[^\n]+", r'\1int(os.getenv("RENDER_WIDTH", "540"))'),
-              (r"(resolution_y\s*=\s*)[^\n]+", r'\1int(os.getenv("RENDER_HEIGHT", "960"))'),
-              (r"(frame_step\s*=\s*)[^\n]+", r'\1int(os.getenv("RENDER_FRAME_STEP", "4"))'),
-              (r"(cycles\.samples\s*=\s*)[^\n]+", r'\1int(os.getenv("BLENDER_SAMPLES", "4"))'),
-              (r"(cycles\.max_bounces\s*=\s*)[^\n]+", r"\12"),
-              (r"(cycles\.diffuse_bounces\s*=\s*)[^\n]+", r"\11"),
-              (r"(cycles\.glossy_bounces\s*=\s*)[^\n]+", r"\11"),
-              (r"(cycles\.transmission_bounces\s*=\s*)[^\n]+", r"\12"),
-              (r"(cycles\.transparent_max_bounces\s*=\s*)[^\n]+", r"\12"),
+              (r"(resolution_x\s*=\s*)[^\n]+", r'\g<1>int(os.getenv("RENDER_WIDTH", "540"))'),
+              (r"(resolution_y\s*=\s*)[^\n]+", r'\g<1>int(os.getenv("RENDER_HEIGHT", "960"))'),
+              (r"(frame_step\s*=\s*)[^\n]+", r'\g<1>int(os.getenv("RENDER_FRAME_STEP", "4"))'),
+              (r"(cycles\.samples\s*=\s*)[^\n]+", r'\g<1>int(os.getenv("BLENDER_SAMPLES", "4"))'),
+              (r"(cycles\.max_bounces\s*=\s*)[^\n]+", r"\g<1>2"),
+              (r"(cycles\.diffuse_bounces\s*=\s*)[^\n]+", r"\g<1>1"),
+              (r"(cycles\.glossy_bounces\s*=\s*)[^\n]+", r"\g<1>1"),
+              (r"(cycles\.transmission_bounces\s*=\s*)[^\n]+", r"\g<1>2"),
+              (r"(cycles\.transparent_max_bounces\s*=\s*)[^\n]+", r"\g<1>2"),
           ]
 
           for pat, rep in replacements:
@@ -61,14 +61,13 @@ jobs:
           # Ensure adaptive sampling & caustics off right before render if not already present
           if "caustics_reflective" not in src and "bpy.ops.render.render(" in src:
               inject = (
-                  "    # Fast CPU override injected by CI\n"
-                  "    bpy.context.scene.cycles.use_adaptive_sampling = True\n"
-                  "    bpy.context.scene.cycles.adaptive_threshold = 0.05\n"
-                  "    bpy.context.scene.cycles.use_denoising = True\n"
-                  "    bpy.context.scene.cycles.caustics_reflective = False\n"
-                  "    bpy.context.scene.cycles.caustics_refractive = False\n"
+                  "# Fast CPU override injected by CI\n"
+                  "bpy.context.scene.cycles.use_adaptive_sampling = True\n"
+                  "bpy.context.scene.cycles.adaptive_threshold = 0.05\n"
+                  "bpy.context.scene.cycles.use_denoising = True\n"
+                  "bpy.context.scene.cycles.caustics_reflective = False\n"
+                  "bpy.context.scene.cycles.caustics_refractive = False\n"
               )
-              # Match indentation of bpy.ops.render.render line
               def add_before_render(m):
                   indent = m.group(1)
                   lines = [indent + line.strip() for line in inject.splitlines()]
@@ -82,12 +81,12 @@ jobs:
           sh_path = Path("aairpass-b6-short/run_render.sh")
           sh = sh_path.read_text(encoding="utf-8")
           for k, v in [("RENDER_WIDTH", "540"), ("RENDER_HEIGHT", "960"), ("BLENDER_SAMPLES", "4"), ("RENDER_FRAME_STEP", "4")]:
-              sh, c = re.subn(rf'({k}=\$\{{{k}:-)[0-9]+(\}})', rf'\g<1>{v}\2', sh)
+              sh, c = re.subn(rf'({k}=\$\{{{k}:-)[0-9]+(\}})', rf'\g<1>{v}\g<2>', sh)
               if c:
                   print(f"run_render.sh: updated {k} default -> {v}")
           # Ensure scale=1080:1920 upscale when rendering at 540x960
           if "scale=1080:1920" not in sh and "ffmpeg" in sh:
-              sh = sh.replace("-vf \"", "-vf \"scale=1080:1920:flags=lanczos,", 1)
+              sh = sh.replace('-vf "', '-vf "scale=1080:1920:flags=lanczos,', 1)
               print("run_render.sh: added scale=1080:1920:flags=lanczos to ffmpeg filter")
           sh_path.write_text(sh, encoding="utf-8")
           EOF

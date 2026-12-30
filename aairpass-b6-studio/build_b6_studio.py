@@ -96,7 +96,6 @@ def main():
     ))
 
     # ── SCENE 2: Sky Cutaway — 10,000+ flights & 30M miles (s4 -> e4) ───────
-    s.world("sky", start=s4)
     plane_pos = s.track(
         "plane_fly",
         key(
@@ -122,9 +121,8 @@ def main():
     ))
 
     # ── SCENE 3: Sea Deck — Luxury trips & inviting stranger (s5 -> e6) ────
-    s.world("sea", start=s5)
-    bima_deck = s.track("bima_deck", key(s5, [-0.55, -0.2, 1.42], e6, [-0.35, -0.2, 1.42]))
-    stranger_deck = s.track("stranger_deck", key(s5, [1.8, -0.2, 1.42], s6, [0.65, -0.2, 1.42], e6, [0.58, -0.2, 1.42]))
+    bima_deck = s.track("bima_deck", key(s5, [-0.55, -0.2, 0.0], e6, [-0.35, -0.2, 0.0]))
+    stranger_deck = s.track("stranger_deck", key(s5, [1.8, -0.2, 0.0], s6, [0.65, -0.2, 0.0], e6, [0.58, -0.2, 0.0]))
     wave_hand = s.track(
         "wave_hand",
         key(
@@ -146,7 +144,6 @@ def main():
     ))
 
     # ── SCENE 4: Garden — Rising $21M Loss Pillars behind Pak Hendra (s7 -> e7)
-    s.world("garden", start=s7)
     hendra_panic = s.track("hendra_panic", key(s7, [-0.55, 0.0, 0.0], e7, [-0.55, 0.0, 0.0]))
     s.actor("bruno", hendra_panic, hold(s7, "doubt", s7 + 2.0, "strain", s7 + 4.5, "gasp"), look=-0.4, start=s7, end=e7)
 
@@ -164,7 +161,6 @@ def main():
     ))
 
     # ── SCENE 5: Street / Boarding Gate Twist — Card Revoked (s8 -> dur) ──
-    s.world("street", start=s8)
     bima_end = s.track("bima_end", key(s8, [-0.65, 0.0, 0.0], dur, [-0.65, 0.0, 0.0]))
     hendra_end = s.track("hendra_end", key(s8, [0.65, 0.0, 0.0], dur, [0.65, 0.0, 0.0]))
     revoked_hand = s.track(

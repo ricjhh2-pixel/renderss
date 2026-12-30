@@ -186,6 +186,11 @@ def main():
     ))
 
     s.mark(s0 + 0.5, s1 + 1.5, s2, s3, s4, s5, s6, s7, s8, s9, s10)
+    for item in s.items:
+        if "start" in item:
+            item["from"] = item.pop("start")
+        if "end" in item:
+            item["until"] = item.pop("end")
     s.write(project_dir)
 
     mix = Mix(s.duration)

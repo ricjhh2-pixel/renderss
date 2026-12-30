@@ -5,6 +5,7 @@ Uses built-in B6 Studio 62 worlds (street, sky, sea, garden), expressive actors
 stage.travel camera moves. Native 9:16 portrait layout.
 """
 import json
+import math
 import sys
 from pathlib import Path
 
@@ -49,6 +50,7 @@ def main():
     project_dir, voice_wav, timeline_json = sys.argv[1:4]
     segs, total_dur = load_timeline(Path(timeline_json))
     dur = round(total_dur + 0.6, 2)
+    dur = math.ceil(dur * 30) / 30
 
     s0, e0 = seg_bounds(segs, 0, 0.0, 6.5)
     s1, e1 = seg_bounds(segs, 1, 6.5, 16.5)

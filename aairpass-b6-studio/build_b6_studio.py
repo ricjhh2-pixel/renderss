@@ -14,8 +14,12 @@ from sound import Mix
 
 def load_timeline(timeline_path: Path):
     data = json.loads(timeline_path.read_text(encoding="utf-8"))
-    if isinstance(data, dict) and "segments" in data:
-        return data["segments"], float(data.get("total_duration", 68.0))
+    if isinstance(data, dict):
+        segs = data.get("timeline") or data.get("segments") or []
+        dur = data.get("total_duration")
+        if dur is None:
+            dur = segs[-1]["end"] if segs else 68.0
+        return segs, float(dur)
     return data, float(data[-1]["end"]) if data else 68.0
 
 

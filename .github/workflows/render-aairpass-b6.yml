@@ -1,10 +1,13 @@
 name: Render AAirpass B6 Short (9:16 PBR)
 
 on:
-  workflow_dispatch:
   push:
+    branches:
+      - main
     paths:
       - "aairpass-b6-short/**"
+      - ".github/workflows/render-aairpass-b6.yml"
+  workflow_dispatch:
 
 permissions:
   contents: write
@@ -13,30 +16,105 @@ jobs:
   render-short:
     runs-on: ubuntu-latest
     timeout-minutes: 90
+    env:
+      RENDER_WIDTH: "540"
+      RENDER_HEIGHT: "960"
+      BLENDER_SAMPLES: "4"
+      RENDER_FRAME_STEP: "4"
+      GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
         with:
           python-version: "3.11"
-      - name: Run editable render script
-        env:
-          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-        run: bash aairpass-b6-short/run_render.sh
+
+      - name: Optimize Cycles CPU settings (fast Run #2 preset)
+        run: |
+          python3 - << 'EOF'
+          import re
+          from pathlib import Path
+
+          # 1. Patch build_scene.py
+          bs_path = Path("aairpass-b6-short/build_scene.py")
+          src = bs_path.read_text(encoding="utf-8")
+
+          replacements = [
+              (r"(resolution_x\s*=\s*)[^\n]+", r'\1int(os.getenv("RENDER_WIDTH", "540"))'),
+              (r"(resolution_y\s*=\s*)[^\n]+", r'\1int(os.getenv("RENDER_HEIGHT", "960"))'),
+              (r"(frame_step\s*=\s*)[^\n]+", r'\1int(os.getenv("RENDER_FRAME_STEP", "4"))'),
+              (r"(cycles\.samples\s*=\s*)[^\n]+", r'\1int(os.getenv("BLENDER_SAMPLES", "4"))'),
+              (r"(cycles\.max_bounces\s*=\s*)[^\n]+", r"\12"),
+              (r"(cycles\.diffuse_bounces\s*=\s*)[^\n]+", r"\11"),
+              (r"(cycles\.glossy_bounces\s*=\s*)[^\n]+", r"\11"),
+              (r"(cycles\.transmission_bounces\s*=\s*)[^\n]+", r"\12"),
+              (r"(cycles\.transparent_max_bounces\s*=\s*)[^\n]+", r"\12"),
+          ]
+
+          for pat, rep in replacements:
+              src, count = re.subn(pat, rep, src)
+              print(f"build_scene.py: pattern {pat} -> {count} replacement(s)")
+
+          # Ensure adaptive sampling & caustics off right before render if not already present
+          if "caustics_reflective" not in src and "bpy.ops.render.render(" in src:
+              inject = (
+                  "    # Fast CPU override injected by CI\n"
+                  "    bpy.context.scene.cycles.use_adaptive_sampling = True\n"
+                  "    bpy.context.scene.cycles.adaptive_threshold = 0.05\n"
+                  "    bpy.context.scene.cycles.use_denoising = True\n"
+                  "    bpy.context.scene.cycles.caustics_reflective = False\n"
+                  "    bpy.context.scene.cycles.caustics_refractive = False\n"
+              )
+              # Match indentation of bpy.ops.render.render line
+              def add_before_render(m):
+                  indent = m.group(1)
+                  lines = [indent + line.strip() for line in inject.splitlines()]
+                  return "\n".join(lines) + "\n" + m.group(0)
+              src = re.sub(r"^([ \t]*)bpy\.ops\.render\.render\(", add_before_render, src, count=1, flags=re.M)
+              print("build_scene.py: injected adaptive sampling & caustics override")
+
+          bs_path.write_text(src, encoding="utf-8")
+
+          # 2. Patch run_render.sh defaults if hardcoded
+          sh_path = Path("aairpass-b6-short/run_render.sh")
+          sh = sh_path.read_text(encoding="utf-8")
+          for k, v in [("RENDER_WIDTH", "540"), ("RENDER_HEIGHT", "960"), ("BLENDER_SAMPLES", "4"), ("RENDER_FRAME_STEP", "4")]:
+              sh, c = re.subn(rf'({k}=\$\{{{k}:-)[0-9]+(\}})', rf'\g<1>{v}\2', sh)
+              if c:
+                  print(f"run_render.sh: updated {k} default -> {v}")
+          # Ensure scale=1080:1920 upscale when rendering at 540x960
+          if "scale=1080:1920" not in sh and "ffmpeg" in sh:
+              sh = sh.replace("-vf \"", "-vf \"scale=1080:1920:flags=lanczos,", 1)
+              print("run_render.sh: added scale=1080:1920:flags=lanczos to ffmpeg filter")
+          sh_path.write_text(sh, encoding="utf-8")
+          EOF
+
+      - name: Run AAirpass B6 render pipeline
+        run: |
+          mkdir -p ci-logs
+          set -o pipefail
+          bash aairpass-b6-short/run_render.sh 2>&1 | tee ci-logs/aairpass-latest.log
+
       - name: Save render log to repo
         if: always()
         run: |
-          mkdir -p ci-logs
-          cp -f aairpass-b6-short/build/output/render.log ci-logs/aairpass-latest.log || true
-          if [ -n "$(git status --porcelain ci-logs)" ]; then
+          if [ -f ci-logs/aairpass-latest.log ]; then
             git config user.name "github-actions[bot]"
-            git config user.email "github-actions[bot]@users.noreply.github.com"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
             git add ci-logs/aairpass-latest.log
-            git commit -m "chore: update aairpass render log [skip ci]"
-            git push
+            git commit -m "chore: save AAirpass render log [skip ci]" || true
+            git push || true
           fi
+
       - name: Upload output & log artifacts
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: aairpass-b6-short-output
-          path: aairpass-b6-short/build/output/
+          path: |
+            aairpass-b6-short/build/output/
+            ci-logs/aairpass-latest.log
+          if-no-files-found: warn

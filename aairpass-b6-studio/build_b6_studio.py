@@ -32,17 +32,10 @@ def seg_bounds(segs, idx, fallback_start, fallback_end):
 
 
 def build_airplane(s, pos_track, t0, t1):
-    s.cylinder(move(pos_track, -0.75, 0, 0), move(pos_track, 0.75, 0, 0), 0.16, "f8f9fa", start=t0, end=t1)
+    s.ball(pos_track, [1.55, 0.22, 0.22], "f8f9fa", start=t0, end=t1)
     s.ball(move(pos_track, 0.80, 0, 0), [0.22, 0.15, 0.15], "eab308", start=t0, end=t1)
     s.box(move(pos_track, 0.05, 0, -0.02), [0.42, 1.85, 0.05], "d97706", start=t0, end=t1)
-    s.triangle(
-        move(pos_track, -0.62, 0, 0.08),
-        move(pos_track, -0.88, 0, 0.08),
-        move(pos_track, -0.86, 0, 0.56),
-        "ef4444",
-        start=t0,
-        end=t1,
-    )
+    s.box(move(pos_track, -0.68, 0, 0.22), [0.36, 0.05, 0.42], "eab308", start=t0, end=t1)
     s.box(move(pos_track, -0.76, 0, 0.04), [0.22, 0.72, 0.04], "eab308", start=t0, end=t1)
 
 
@@ -65,6 +58,7 @@ def main():
     s10, e10 = seg_bounds(segs, 10, 64.5, dur)
 
     s = Stage("street", dur, primary="9:16")
+    print("Stage methods:", [m for m in dir(s) if not m.startswith("_")])
 
     # ── SCENE 1: Street / Airport Deal (0 -> e3) ────────────────────────────
     bima_x = s.track("bima_walk_x", key(0.0, [-1.9, 0.0, 0.0], 2.2, [-0.65, 0.0, 0.0], e3, [-0.65, 0.0, 0.0]))
@@ -88,7 +82,7 @@ def main():
     s.box(move(card_hand, -0.06, -0.06, 0.09), [0.10, 0.02, 0.07], "92400e", start=0.0, end=e3)
 
     s.box(move(bima_x, -0.45, 0.08, 0.30), [0.38, 0.22, 0.58], "0ea5e9", start=0.0, end=e3)
-    s.cylinder(move(bima_x, -0.45, 0.08, 0.58), move(bima_x, -0.45, 0.08, 0.92), 0.025, "334155", start=0.0, end=e3)
+    s.box(move(bima_x, -0.45, 0.08, 0.75), [0.04, 0.04, 0.34], "334155", start=0.0, end=e3)
 
     s.shot(0.0, "Airport curb wide establishing shot", **travel(
         (0.0, [-0.15, 0.0, 1.05], 4.8, 7.6, -0.18, 0.08),

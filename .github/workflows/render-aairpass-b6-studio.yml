@@ -75,7 +75,7 @@ jobs:
               chunks = []
               cur = []
               for w in toks:
-                  if cur and len(" ".join(cur + [w])) > 30:
+                  if cur and len(" ".join(cur + [w])) > 16:
                       chunks.append(" ".join(cur))
                       cur = [w]
                   else:
@@ -127,6 +127,7 @@ jobs:
           echo "=== PREFLIGHT ==="
           node scripts/autopilot.mjs preflight "$PROJ" || true
           echo "=== PREVIEW ==="
+          set -o pipefail
           node scripts/autopilot.mjs preview "$PROJ" 2>&1 | tee "$GITHUB_WORKSPACE/b6_studio_preview.log"
 
       - name: Upload B6 Studio 62 output artifact

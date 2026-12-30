@@ -1,0 +1,38 @@
+name: Inspect B6 Studio 62 from doorlessai/stickman-video-director
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - ".github/workflows/inspect-b6-studio.yml"
+  workflow_dispatch:
+
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Clone doorlessai/stickman-video-director
+        run: |
+          git clone --depth 1 https://github.com/doorlessai/stickman-video-director.git svd
+          echo "=== SKILL ROOT ==="
+          ls -la svd/skills/directing-stickman-videos/
+          echo "=== ASSETS/B6 ==="
+          find svd/skills/directing-stickman-videos/assets/b6 -maxdepth 4 2>/dev/null || true
+          echo "=== SCRIPTS B6 ==="
+          ls -la svd/skills/directing-stickman-videos/scripts/ | grep -i b6 || true
+          echo "=== B6 REFERENCES ==="
+          ls -la svd/skills/directing-stickman-videos/references/ | grep -i b6 || true
+
+      - name: Read b6-studio.md
+        run: |
+          echo "=== b6-studio.md ==="
+          cat svd/skills/directing-stickman-videos/references/b6-studio.md || true
+
+      - name: Read b6 sample story JSON if present
+        run: |
+          for f in $(find svd/skills/directing-stickman-videos -name "*.json" | grep -i b6 | head -n 10); do
+            echo "--- $f ---"
+            head -n 80 "$f"
+          done

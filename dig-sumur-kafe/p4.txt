@@ -1,0 +1,124 @@
+    {at: s[2], x: .08, y: U, z: .42, do: 'dig', face: 90},
+    {at: at(2, .88), x: 2.0, y: U + fl, z: .52, do: 'look', face: 15},
+    {at: cv0 + .08, y: U + fl, do: 'crouch', face: 0},
+    {at: s[4] + .72, y: U + fl, do: 'work', face: 145},
+    {at: at(4, .78), y: U + fl, do: 'look', face: 10},
+    {at: at(5, .18), x: 0, y: U, z: Z, do: 'idle', face: 180, dur: .95},
+    {at: at(5, .18) + 1.15, y: U + 1.1, dur: Math.max(.8, shut - at(5, .18) - 1.2), do: 'hold', face: 180},
+    {at: s[7] - .15, y: U, dur: 1.2},
+    {at: s[7] + 1.15, x: 1.75, y: U + .08, z: .58, do: 'crouch', face: 0},
+    {at: at(8, .55), do: 'look', face: 65},
+    {at: at(9, .28), do: 'look', face: -20},
+    {at: at(10, .78), x: 1.72, z: .72, do: 'cheer', face: 0},
+    {at: s[11] - .1, x: 0, y: U, z: Z, dur: .75, do: 'hold', face: 180},
+    {at: at(11, .28), y: B, dur: 1.25, do: 'hold', face: 180},
+    {at: at(11, .6), x: CX + .55, y: B + .08, z: .82, do: 'point', to: [CX - .45, B + 1.1, -.9], face: -65},
+    {at: s[12] - .2, x: CX + .1, y: B + .08, z: .42, do: 'wave', face: 0, dur: .7},
+  ]);
+
+  // pergerakan kamera mulus tanpa cut (akhir: dist 28 = lebar 7 m / 0.25)
+  cam(t, [
+    {at: 0, x: .65, y: 1.0, dist: 12.2, yaw: -14, pitch: 10},
+    {at: .7, x: .25, y: .72, dist: 13.0, yaw: 6, pitch: 14, dur: 2.5},
+    {at: at(0, .72), x: .35, y: -1.35, dist: 11.2, yaw: 8, pitch: 6, dur: 1.6},
+    {at: at(1, .45), x: .65, y: -1.65, dist: 11.5, yaw: -6, pitch: 5, dur: 1.5},
+    {at: s[2] - .1, x: 1.55, y: U + 1.2, dist: 12.8, yaw: 12, pitch: 6, dur: 1.3},
+    {at: s[3] - .1, x: 2.15, y: U + 1.18, dist: 11.2, yaw: -8, pitch: 5, dur: .9},
+    {at: s[4], x: 1.95, y: U + 1.25, dist: 13.5, yaw: 8, pitch: 6, dur: 1.4},
+    {at: s[5] - .25, x: .75, y: -.9, dist: 19.5, yaw: -8, pitch: 8, dur: 1.0},
+    {at: at(5, .58), x: 1.5, y: U + 1.32, dist: 13.8, yaw: 6, pitch: 5, dur: 1.2},
+    {at: s[6] - .15, x: -.1, y: .55, dist: 11.2, yaw: 12, pitch: 16, dur: 1.1},
+    {at: s[7], x: 1.85, y: U + 1.25, dist: 12.2, yaw: -8, pitch: 5, dur: 1.2},
+    {at: s[8], x: 2.2, y: -.65, dist: 17.5, yaw: 10, pitch: 7, dur: 1.0},
+    {at: at(8, .6), x: 2.35, y: U + 1.4, dist: 12.8, yaw: -6, pitch: 5, dur: 1.1},
+    {at: s[9], x: 1.95, y: U + 1.2, dist: 11.4, yaw: 6, pitch: 4, dur: 1.2},
+    {at: s[10] - .2, x: -1.6, y: .35, dist: 16.5, yaw: 14, pitch: 14, dur: 1.0},
+    {at: at(10, .42), x: .75, y: -1.3, dist: 20.5, yaw: 4, pitch: 6, dur: 1.0},
+    {at: at(10, .72), x: 2.1, y: U + 1.25, dist: 13.5, yaw: -6, pitch: 5, dur: 1.0},
+    {at: s[11] - .1, x: -.25, y: B + 1.65, dist: 24.5, yaw: 10, pitch: 6, dur: 1.3},
+    {at: dTank0 + .5, x: .1, y: B + 1.35, dist: 26.5, yaw: -6, pitch: 5, dur: 1.4},
+    {at: s[12] - .25, x: .1, y: -2.25, dist: 28.0, yaw: 0, pitch: 6, dur: 1.9},
+  ]);
+};
+
+const SOUNDS = (s, e) => {
+  const a = (i, k) => lerp(s[i], e[i], k);
+  return [
+    [a(2, .22), 'thud', .32],
+    [a(2, .48), 'thud', .32],
+    [a(3, .22), 'thud', .85],
+    [a(3, .42), 'thud', .62],
+    [a(4, .7), 'click', .42],
+    [a(6, .52), 'thud', .82],
+    [a(8, .28), 'click', .42],
+    [a(10, .78), 'ding', .48],
+    [a(11, .3), 'thud', .35],
+    [a(11, .68), 'thud', .35],
+    [a(12, .2), 'ding', .36],
+  ];
+};
+
+/* ═══════════════ SHOT END: do not edit below ═══════════════ */
+
+const plain = LINES.map((l) => l.replace(/\*/g, '')), weight = plain.map((l) => l.length + 6);
+let voice = null, total = SECONDS, S = [], E = [], words = [];
+/** finds the real pause between sentences in the voice, near where each sentence should end */
+const sync = () => {
+  const sum = weight.reduce((a, b) => a + b), a0 = {s: .15, e: SECONDS - 1.2}, gaps = [];
+  if (voice) { const d = voice.getChannelData(0), r = voice.sampleRate, n = Math.floor(r * .02), v = []; for (let i = 0; i + n < d.length; i += n) { let q = 0; for (let k = 0; k < n; k++) q += d[i + k] ** 2; v.push(Math.sqrt(q / n)); } const pk = [...v].sort((x, y) => x - y)[Math.floor(v.length * .95)], quiet = v.map((x) => x < pk * .07); a0.s = Math.max(0, quiet.indexOf(false)) * .02; a0.e = (quiet.lastIndexOf(false) + 1) * .02; for (let i = 0; i < quiet.length; i++) if (quiet[i]) { let j = i; while (quiet[j]) j++; if (i && j < quiet.length && (j - i) > 6) gaps.push({a: i * .02, b: j * .02}); i = j; } }
+  const span = a0.e - a0.s, N = LINES.length; let acc = 0; const want = weight.slice(0, -1).map((w) => a0.s + span * (acc += w) / sum); let pick = null;
+  if (gaps.length >= N - 1) { let best = gaps.map((g) => ({c: Math.abs((g.a + g.b) / 2 - want[0]) - (g.b - g.a) * 4, p: [g]})); for (let i = 1; i < N - 1; i++) best = gaps.map((g, k) => { let m = null; for (let q = 0; q < k; q++) if (best[q] && (!m || best[q].c < m.c)) m = best[q]; return m && {c: m.c + Math.abs((g.a + g.b) / 2 - want[i]) - (g.b - g.a) * 4, p: [...m.p, g]}; }); pick = best.filter(Boolean).sort((x, y) => x.c - y.c)[0]?.p; }
+  S = [a0.s]; E = []; for (let i = 0; i < N - 1; i++) { E.push(pick ? pick[i].a : want[i] - .1); S.push(pick ? pick[i].b : want[i] + .1); } E.push(a0.e); total = Math.max(a0.e + 1.6, voice ? voice.duration + .4 : SECONDS);
+  words = []; LINES.forEach((l, i) => { const w = l.split(/\s+/), c = w.map((x) => x.replace(/\*/g, '').length + 1.6 + (/[,]/.test(x) ? 3 : 0)), z = c.reduce((a, b) => a + b); let q = 0; w.forEach((x, k) => { words.push({x: x.replace(/[*.,]/g, '').toUpperCase(), hot: x.includes('*'), a: lerp(S[i], E[i], q / z), end: k === w.length - 1}); q += c[k]; }); });
+};
+const chunks = () => { const o = []; let g = []; for (const w of words) { g.push(w); if (w.end || g.length === 3 || g.map((q) => q.x).join(' ').length > 11) { o.push(g); g = []; } } return o; };
+const cv = $('out'), g2 = cv.getContext('2d'), vig = g2.createRadialGradient(W / 2, H * .45, H * .3, W / 2, H * .5, H * .68); vig.addColorStop(0, 'rgba(20,12,4,0)'); vig.addColorStop(1, 'rgba(20,12,4,.34)'); let CH = [];
+const frame = (t) => {
+  update(t, S, E); composer.render(); g2.drawImage(renderer.domElement, 0, 0, W, H); g2.fillStyle = vig; g2.fillRect(0, 0, W, H);
+  const i = CH.findLastIndex((c) => t >= c[0].a - .03); if (i < 0) return; const c = CH[i], next = CH[i + 1]?.[0].a ?? 1e9; if (t > Math.max(next, c[0].a) || (c.at(-1).end && t > E[S.findLastIndex((x) => x <= c[0].a + .001)] + .7)) return;
+  const pop = .86 + .14 * back(seg(t, c[0].a - .03, c[0].a + .13)); let fs = Math.round(W * 104 / 1080); g2.font = `900 ${fs}px Montserrat, sans-serif`; let wd = c.map((w) => g2.measureText(w.x).width), sp = Math.round(W * 28 / 1080), tw = wd.reduce((a, b) => a + b) + sp * (c.length - 1), maxW = W * 0.87; if (tw > maxW) { fs *= maxW / tw; g2.font = `900 ${fs}px Montserrat, sans-serif`; wd = c.map((w) => g2.measureText(w.x).width); sp *= maxW / tw; tw = maxW; }
+  g2.save(); g2.translate(W / 2, H * .765); g2.scale(pop, pop); g2.lineJoin = 'round'; g2.textBaseline = 'middle'; let x = -tw / 2; c.forEach((w, k) => { g2.lineWidth = fs * .2; g2.strokeStyle = '#15120f'; g2.shadowColor = 'rgba(0,0,0,.35)'; g2.shadowBlur = 18; g2.shadowOffsetY = 8; g2.strokeText(w.x, x, 0); g2.shadowColor = 'transparent'; g2.fillStyle = w.hot ? '#ffd23f' : '#fff'; g2.fillText(w.x, x, 0); x += wd[k] + sp; }); g2.restore();
+};
+/** voice + sound effects in one track */
+const mix = async () => { const r = 48000, c = new OfflineAudioContext(2, Math.ceil(total * r), r); if (voice) { const b = c.createBufferSource(); b.buffer = voice; b.connect(c.destination); b.start(0); }
+  const nb = c.createBuffer(1, r, r), nd = nb.getChannelData(0); let sd = 3; for (let i = 0; i < r; i++) { sd = (sd * 16807) % 2147483647; nd[i] = sd / 1073741823 - 1; }
+  for (const [t, k, v] of SOUNDS(S, E)) { const g = c.createGain(); g.connect(c.destination); const vol = v * .32, tone = (f0, f1, d, type = 'sine') => { const o = c.createOscillator(); o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + d); o.connect(g); o.start(t); o.stop(t + d); }, hiss = (f, d, q = 1) => { const n = c.createBufferSource(), b = c.createBiquadFilter(); n.buffer = nb; b.type = 'bandpass'; b.frequency.value = f; b.Q.value = q; n.connect(b).connect(g); n.start(t); n.stop(t + d); }; const d = {thud: .28, click: .07, snap: .22, screech: .5, ding: .9}[k] ?? .2; g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.0008, t + d); if (k === 'thud') tone(120, 42, d); if (k === 'click') hiss(2600, d, 2); if (k === 'snap') { hiss(1800, d, .7); tone(320, 60, d, 'triangle'); } if (k === 'screech') hiss(3400, d, 9); if (k === 'ding') { tone(1318, 1316, d); } }
+  return c.startRendering(); };
+const say = (m) => { $('msg').textContent = m; };
+let ac, node, playing = false, t0 = 0, busy = false, noVoiceOk = false;
+/** the buttons work only when the page is ready, and never while the video is being made */
+const lock = (on) => { document.body.classList.toggle('lock', on); for (const k of ['people', 'file', 'board', 'play', 'save', 'seek']) $(k).disabled = on; };
+renderer.domElement.addEventListener('webglcontextlost', () => say('The graphics card stopped. Close other tabs and programs, then reload this page.'));
+const stop = () => { playing = false; try { node?.stop(); } catch {} $('play').textContent = '4. Play preview'; };
+$('file').onchange = async (ev) => { const f = ev.target.files[0]; ev.target.value = ''; if (!f) return; stop(); say('Adding the voice…'); try { voice = await new AudioContext().decodeAudioData(await f.arrayBuffer()); ready(); say(`Voice added: ${voice.duration.toFixed(1)} s. Press play to check it.`); } catch (e) { console.warn(e); say('That file has no sound this page can read. Choose the voice you downloaded from AI Studio (WAV or MP3).'); } };
+$('play').onclick = async () => { if (playing) return stop(); ac ??= new AudioContext(); $('play').disabled = true; let b; try { b = await mix(); await ac.resume(); } catch (e) { console.error(e); return say('The preview could not start: ' + e.message + '. Send this line to Gemini and ask for the fixed file.'); } finally { $('play').disabled = false; } node = ac.createBufferSource(); node.buffer = b; node.connect(ac.destination); node.start(); t0 = ac.currentTime; playing = true; $('play').textContent = 'Stop'; const loop = () => { if (!playing) return; const t = ac.currentTime - t0; if (t >= total) return stop(); frame(t); $('seek').value = t / total; requestAnimationFrame(loop); }; loop(); };
+$('seek').oninput = (e) => { stop(); frame(e.target.value * total); };
+/** renders every frame one by one, so that the file is perfectly smooth even on a slow computer.
+ *  Always a real MP4 (H.264 picture + AAC sound), the kind every phone, gallery and app plays. Never change it to WebM, VP9 or Opus. */
+const exportMp4 = async (from = 0, to = total) => {
+  const MB = await import('mediabunny'), au = await mix(), n0 = Math.round(from * FPS), n = Math.round((to - from) * FPS), rest = () => new Promise((r) => { const c = new MessageChannel(); c.port1.onmessage = () => { c.port1.close(); r(); }; c.port2.postMessage(0); }); // keeps going when another tab is in front
+  const aac = {codec: 'aac', bitrate: 192000}; if (!await MB.canEncodeAudio('aac', {numberOfChannels: 2, sampleRate: 48000, bitrate: 192000}).catch(() => false)) (await import('aac-encoder')).registerAacEncoder(); // browsers without AAC get a built-in one
+  const i0 = Math.round(from * 48000), i1 = Math.min(au.length, Math.round(to * 48000)), cut = new AudioBuffer({length: i1 - i0, numberOfChannels: 2, sampleRate: 48000}); for (const c of [0, 1]) cut.copyToChannel(au.getChannelData(c).subarray(i0, i1), c);
+  const draw = async (i) => { frame((n0 + i) / FPS); if (i % 15 === 0) { say(`Rendering ${Math.round(i / n * 100)}%. Keep this tab open.`); await rest(); } };
+  const pack = async (fill) => { const o = new MB.Output({format: new MB.Mp4OutputFormat({fastStart: 'in-memory'}), target: new MB.BufferTarget()}), v = new MB.EncodedVideoPacketSource('avc'), s = new MB.AudioBufferSource(aac); o.addVideoTrack(v, {frameRate: FPS}); o.addAudioTrack(s); await o.start(); const sound = s.add(cut).then(() => s.close()); await Promise.all([sound, fill(v).then(() => v.close())]); await o.finalize(); return new Blob([o.target.buffer], {type: 'video/mp4'}); };
+  const fast = (vc) => pack(async (v) => { let err = null, q = Promise.resolve(); const ve = new VideoEncoder({output: (c, m) => { q = q.then(() => v.add(MB.EncodedPacket.fromEncodedChunk(c), m)); q.catch((e) => { err = e; }); }, error: (e) => { err = e; }}); ve.configure(vc);
+    try { for (let i = 0; i < n; i++) { if (err) throw err; await draw(i); const f = new VideoFrame(cv, {timestamp: i * 1e6 / FPS, duration: 1e6 / FPS}); ve.encode(f, {keyFrame: i % 120 === 0}); f.close(); while (ve.encodeQueueSize > 6 && !err) await rest(); } await ve.flush(); await q; if (err) throw err; } finally { if (ve.state !== 'closed') ve.close(); } });
+  if ('VideoEncoder' in window) for (const [codec, hardwareAcceleration] of [['avc1.64002a', 'no-preference'], ['avc1.64002a', 'prefer-software'], ['avc1.4d002a', 'no-preference'], ['avc1.42002a', 'no-preference'], ['avc1.42002a', 'prefer-software']]) {
+    const vc = {codec, width: W, height: H, bitrate: 24e6, framerate: FPS, latencyMode: 'quality', hardwareAcceleration, avc: {format: 'avc'}}; try { if ((await VideoEncoder.isConfigSupported(vc)).supported) return await fast(vc); } catch (e) { console.warn('encoder failed, trying the next one', e?.message ?? e); } }
+  // no H.264 in this browser: a built-in encoder makes it (slower, same MP4)
+  if (!window.HME) await new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'https://cdn.jsdelivr.net/npm/h264-mp4-encoder@1.0.12/embuild/dist/h264-mp4-encoder.web.js'; s.onload = ok; s.onerror = () => no(new Error('encoder not loaded')); document.head.append(s); });
+  const he = await HME.createH264MP4Encoder(); let raw; try { Object.assign(he, {width: W, height: H, frameRate: FPS, kbps: 24000, speed: 10, groupOfPictures: 120}); he.initialize(); for (let i = 0; i < n; i++) { await draw(i); he.addFrameRgba(g2.getImageData(0, 0, W, H).data); } he.finalize(); raw = he.FS.readFile(he.outputFilename); } finally { he.delete(); }
+  return pack(async (v) => { const inp = new MB.Input({source: new MB.BufferSource(raw), formats: MB.ALL_FORMATS}), tr = await inp.getPrimaryVideoTrack(), m = {decoderConfig: await tr.getDecoderConfig()}; for await (const p of new MB.EncodedPacketSink(tr).packets()) await v.add(p, m); });
+};
+/** storyboard: two pictures of every sentence on one page, to check the shots before the video is made */
+const storyboard = (w = 270) => { const h = w * 16 / 9, L = [...LINES.keys()].flatMap((i) => [[i, .3], [i, .85]]), n = 6, rh = h + 86, c = document.createElement('canvas'); c.width = n * (w + 12) + 12; c.height = Math.ceil(L.length / n) * (rh + 12) + 12; const x = c.getContext('2d'); x.fillStyle = '#17161a'; x.fillRect(0, 0, c.width, c.height); L.forEach(([i, p], k) => { const t = lerp(S[i], E[i], p), X = 12 + (k % n) * (w + 12), Y = 12 + Math.floor(k / n) * (rh + 12); frame(t); x.drawImage(cv, X, Y, w, h); x.fillStyle = '#ffd23f'; x.font = '700 17px system-ui'; x.fillText(`Shot ${i + 1}${p < .5 ? 'a' : 'b'}   ${t.toFixed(1)} s`, X + 2, Y + h + 22); x.fillStyle = '#ddd'; x.font = '14px system-ui'; let l = '', y = Y + h + 42; for (const q of plain[i].split(' ')) { if (x.measureText(l + q).width > w - 6) { x.fillText(l, X + 2, y); l = ''; y += 17; } l += q + ' '; } x.fillText(l, X + 2, y); }); return c; };
+/** adds the people file. Remembers it for the next video */
+const showCast = () => { const ok = !!CAST.data; $('who').className = ok ? 'alt' : ''; $('who').firstChild.textContent = ok ? '1. Person added ✓' : '1. Add person'; $('who').hidden = !CAST.used; };
+const noPerson = () => CAST.used && !CAST.data && (say('First click "Add person" and choose the file 3d-people.json.'), true);
+$('people').onchange = async (ev) => { const f = ev.target.files[0]; ev.target.value = ''; if (!f) return; stop(); say('Adding the person…'); try { const d = JSON.parse(await f.text()); if (!d.builder) throw new Error('other file'); CAST.data = d; await Promise.all(CAST.wait.splice(0).map((c) => c())); showCast(); ready(); let kept = true; try { await store('readwrite', (s) => s.put(d, 'people')); } catch { kept = false; } say(kept ? 'Person added. This browser remembers it for your next videos.' : 'Person added.'); } catch (e) { console.warn(e); say('That is not the people file. Choose 3d-people.json.'); } };
+$('board').onclick = () => { if (noPerson()) return; stop(); say('Drawing the storyboard…'); setTimeout(() => { try { const u = storyboard().toDataURL('image/jpeg', .9), d = document.createElement('div'); d.id = 'sheet'; d.innerHTML = '<p>Check every shot. Then tell Gemini the shot number and what to change. Click anywhere to close.</p>'; const m = new Image(); m.src = u; d.append(m); d.onclick = () => d.remove(); document.body.append(d); ready(); say('Storyboard ready.'); } catch (e) { console.error(e); say('The storyboard could not be drawn: ' + e.message + '. Send this line to Gemini and ask for the fixed file.'); } }, 50); };
+$('save').onclick = async () => { if (busy || noPerson()) return; if (window.self !== window.top) return say('The video can only be saved from the downloaded file. Click Export, then Download code, and open that file in Chrome.'); if (!voice && !noVoiceOk) { noVoiceOk = true; return say('There is no voice yet. Add it with button 2, or click Download video again to save it without a voice.'); } busy = true; stop(); $('again').hidden = true; lock(true); try { const b = await exportMp4(), a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'my-short.mp4'; a.click(); Object.assign($('again'), {href: a.href, download: 'my-short.mp4', hidden: false}); say('Done. Look for my-short.mp4 in your downloads (Ctrl + J). Not there? Click the green button.'); } catch (e) { console.error(e); say('The MP4 could not be made here. Check your internet, then open this file in Chrome on a computer and try again.'); } finally { busy = false; lock(false); } };
+const ready = () => { sync(); CH = chunks(); frame(+$('seek').value * total); };
+lock(true); say('Loading the place, furniture and people. The first time can take a minute…'); await Promise.race([Promise.all(loads), new Promise((r) => setTimeout(r, 120000))]); await document.fonts.load('900 100px Montserrat', 'A').catch(() => {}); showCast(); ready(); lock(false); if (!noPerson()) say('Ready. Add your voiceover, then play.'); if (missing.length) say(`${missing.length} ${missing.length > 1 ? 'things' : 'thing'} did not load. Check your internet and reload the page before you save the video.`);
+window.ENGINE = {frame, storyboard, exportMp4, times: () => ({S, E, total}), setVoice: async (buf) => { voice = await new AudioContext().decodeAudioData(buf); ready(); }};
+</script></body></html>

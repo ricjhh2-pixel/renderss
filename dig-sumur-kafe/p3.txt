@@ -1,0 +1,333 @@
+    if (cur === 'sleep' && !mv) { h.rotation.set(-Math.PI / 2, 0, face * D2R, 'YXZ'); h.rotation.order = 'YXZ'; h.rotation.set(-Math.PI / 2, face * D2R, 0); h.position.y = .13 * size; h.updateMatrixWorld(true); return; } h.rotation.order = 'XYZ'; g.updateMatrixWorld(true);
+    const y0 = g.getWorldPosition(v2).y; if (!mv?.climb) { let low = 9; for (const f in rest) low = Math.min(low, wpos(B[f], v1).y - y0 - rest[f]); h.position.y -= low; h.updateMatrixWorld(true); }
+    if (mv?.climb) extra.climb(t, m, mv.up); else { extra[was]?.(t, (1 - m) * (1 - bl), 0, key); extra[cur]?.(t, (1 - m) * (cur === was && sw > -9 && !mv ? 1 : bl), 0, key); }
+    g.updateMatrixWorld(true); wpos(B.L_Hand, g.hands[0]); wpos(B.R_Hand, g.hands[1]); if (g.load) { g.load.position.copy(g.hands[0]).add(g.hands[1]).multiplyScalar(.5); g.load.rotation.y = face * D2R; } };
+  return g; };
+
+/** the ground, cut open like a cake, with rooms inside. const home = burrow({rooms: {shaft: [x, y, w, h], living: [...]}}): x = left side, y = floor (negative = under the ground), w, h = inside size. Rooms that touch are open to each other. The surface is y = 0, the cut faces the camera at z = depth / 2.
+ *  Then home.living is a room: .dig(0..1) takes the earth out from the top down, .line({wall, floor}) gives it walls and a floor (once, outside update), .build(0..1) lets them grow, .lamp(0..1) is its light, .water(height) floods it, .at = its group: x = 0 is the middle, y = 0 the floor */
+const deep = (m) => { m.onBeforeCompile = (s) => { s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vDeep; varying float vUp;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvDeep = position; vUp = normal.y;'); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vDeep; varying float vUp; float dh(vec2 p){ return fract(sin(dot(p, vec2(41.3, 289.1))) * 43758.5); }').replace('#include <color_fragment>', '#include <color_fragment>\nfloat dy = vDeep.y + sin(vDeep.x * .9) * .16 + sin(vDeep.x * 2.3 + 1.) * .07; vec3 dc = mix(vec3(.5, .42, .36), vec3(1.05, .98, .9), smoothstep(-.35, -.75, dy)); dc = mix(dc, vec3(1.22, .92, .7), smoothstep(-2.7, -2.95, dy)); dc = mix(dc, vec3(.92, .9, .92), smoothstep(-5.9, -6.2, dy)); dc = mix(dc, vec3(.66, .68, .74), smoothstep(-8.6, -9., dy)); vec2 pc = vDeep.xy * 2.2, pi = floor(pc); float pr = dh(pi); vec2 pf = fract(pc) - .5 - (vec2(dh(pi + 3.), dh(pi + 7.)) - .5) * .5; float ps = smoothstep(.17, .13, length(pf * vec2(1., 1.5)) / (.5 + pr)) * step(.8, pr); dc *= 1. - .55 * step(.5, vUp) * step(vDeep.y, -.3); diffuseColor.rgb *= mix(dc, vec3(1.7, 1.65, 1.6) * dc.b, ps * .55);'); }; m.customProgramCacheKey = () => 'deep'; return m; };
+/* daylight does not reach a floor under the ground */
+const shade = (m, k = .4) => { const o = m.onBeforeCompile; m.onBeforeCompile = (s, r) => { o?.call(m, s, r); s.fragmentShader = s.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>\ndiffuseColor.rgb *= ${k.toFixed(2)};`); }; m.customProgramCacheKey = () => 'shade' + k; return m; };
+const burrow = ({rooms = {}, w = 22, h = 24, d = 3, top = M.grass(2.2), back = 9} = {}) => { const g = group(), earth = deep(M.soil(2.4, '#8a6244')), R = Object.entries(rooms), F = d / 2, S = earth.userData.size; g.d = d; g.front = F;
+  const block = (x0, x1, y0, y1, z0, z1, mat = earth) => { const k = new THREE.BoxGeometry(x1 - x0, y1 - y0, z1 - z0); k.translate((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2); return put(k, mat, 0, 0, 0, g); };
+  const cutsY = [...new Set([-h, 0, ...R.flatMap(([, r]) => [r[1], Math.min(0, r[1] + r[3])])])].sort((a, b) => a - b); for (let i = 0; i + 1 < cutsY.length; i++) { const y0 = cutsY[i], y1 = cutsY[i + 1], m = (y0 + y1) / 2, open = R.filter(([, r]) => m > r[1] && m < r[1] + r[3]).map(([, r]) => [r[0], r[0] + r[2]]).sort((a, b) => a[0] - b[0]); let x = -w / 2; for (const [a, b] of open) { if (a > x + .001) block(x, a, y0, y1, -F, F); x = Math.max(x, b); } if (x < w / 2) block(x, w / 2, y0, y1, -F, F); }
+  block(-w / 2, w / 2, -h, -.001, -F - .4, -F); let gx = -w / 2; const gaps = R.filter(([, r]) => r[1] + r[3] >= -.01).map(([, r]) => [r[0], r[0] + r[2]]).sort((a, b) => a[0] - b[0]); for (const [a, b] of [...gaps, [w / 2, w / 2]]) { if (a > gx) box(a - gx, .14, d + .06, top, (gx + a) / 2, .03, .03, g, .05); gx = b; } box(w, .14, back, top, 0, .03, -F - back / 2, g, .02);
+  const dust = steam(22, '#a5825c'); g.dusty = []; for (const [n, [x, y, rw, rh]] of R) { const r = g[n] = {}, a = group(x + rw / 2, y, 0, g), pm = earth.clone(); deep(pm); pm.userData = {size: S}; pm.color = earth.color; const y1 = Math.min(y + rh, .1), plug = block(x + .002, x + rw - .002, y + .002, y1, -F + .002, F - .01, pm), pp = plug.geometry.attributes.position, tops = [...Array(pp.count).keys()].filter((i) => pp.getY(i) > (y + y1) / 2); Object.assign(r, {at: a, x: x + rw / 2, y, w: rw, h: rh, d, left: x, right: x + rw}); let last = -1;
+    r.dig = (p) => { p = clamp(p); if (Math.abs(p - last) > 1e-4) { last = p; plug.visible = p < .995; const v = lerp(y1, y + .02, p); tops.forEach((i) => pp.setY(i, v)); pp.needsUpdate = true; realUV(plug.geometry, S); } r.level = lerp(y1, y, p); if (p > .01 && p < .99) g.dusty.push([r.x, r.level + .25, .5, rw]); };
+    r.line = ({wall = M.concrete(2.5, '#c9c4ba'), floor = M.planks(2), edge = M.concrete(2), ceil = wall, left = true, right = true, thick = .1} = {}) => { const s = r.shell = group(0, 0, 0, a), H = rh; if (floor) box(rw, .08, d - .04, y < -.5 ? shade(floor) : floor, 0, .04, 0, s, .01); if (y + rh < -.2 && ceil) box(rw, .1, d - .02, ceil, 0, H - .05, .02, s, .01); if (wall) box(rw, H, .08, wall, 0, H / 2, -F + .06, s, .005); if (left) box(thick, H, d + .03, edge, -rw / 2 + thick / 2, H / 2, .02, s, .01); if (right) box(thick, H, d + .03, edge, rw / 2 - thick / 2, H / 2, .02, s, .01); s.children.forEach((c) => { c.userData.tall = Math.abs(c.position.y - H / 2) < .01; }); return s; };
+    r.build = (p) => { if (r.shell) { const q = ease(p); r.shell.visible = p > .001; r.shell.children.forEach((c) => { const y = c.home ??= c.position.y, tall = c.userData.tall; if (tall) { c.scale.y = Math.max(.01, q); c.position.y = y * q; } else if (y < .1) c.position.y = y - .1 * (1 - q); else c.visible = q > .8; }); } }; const l = new THREE.PointLight('#ffd6a0', 0, Math.max(rw, rh) * 2, 1.6); l.position.set(0, rh * .72, .35); a.add(l); r.lamp = (k, c) => { l.intensity = k * 9; if (c) l.color.set(c); };
+    let wt = null; r.water = (hgt, t = 0) => { if (!wt) { wt = put(new THREE.BoxGeometry(rw - .02, 1, d - .06), M.water('#3f8fae', .72), 0, 0, 0, a); wt.castShadow = false; } wt.visible = hgt > .01; wt.scale.y = Math.max(.001, hgt); wt.position.y = hgt / 2 + .03; }; }
+  g.tick = (t) => { const q = g.dusty; g.dusty = []; const s = q[Math.floor(t * 3) % Math.max(1, q.length)]; dust.at(t, s ? s.slice(0, 3) : [0, 0, 0], s ? .55 : 0, {up: .7, spread: s ? s[3] * .7 : 1, size: .7}); }; return g; };
+/** ladder from y = 0 up, against z. spiral stairs round a pole. tank with a level: tk.level(0..1). hatch: h.open(0..1). solar panel on legs */
+const ladder = (h, x, y, z, parent, mat = M.steel('#d9a520')) => { const g = group(x, y, z, parent); [-.22, .22].forEach((s) => cyl(.028, h, mat, s, h / 2, 0, g)); for (let i = 0; i * .3 < h - .1; i++) cyl(.018, .44, mat, 0, .2 + i * .3, 0, g, 'x'); return g; };
+const spiral = (h, r, x, y, z, parent, mat = M.steel('#3b3d40'), step = M.wood(1.2)) => { const g = group(x, y, z, parent), n = Math.round(h / .2), pts = []; cyl(.06, h + .9, mat, 0, (h + .9) / 2, 0, g); for (let i = 0; i < n; i++) { const a = i * .42, s = group(0, (i + 1) * h / n, 0, g); s.rotation.y = -a; sheet([[.05, -.07], [r, -.17], [r, .17], [.05, .07]], .05, step, 0, 0, 0, s).rotation.x = Math.PI / 2; cyl(.012, .9, mat, r - .04, .45, 0, s); pts.push([Math.cos(a) * (r - .04), (i + 1) * h / n + .9, Math.sin(a) * (r - .04)]); } pipe(pts, .022, mat, g); return g; };
+const tank = (r, h, x, y, z, parent, c = '#2f6f9f') => { const g = group(x, y, z, parent); turned([[0, 0], [r, 0], [r, h], [r * .92, h + .05]], M.paint(c), 0, 0, 0, g, {wall: .03, cut: 1.7}); const w = turned([[0, 0], [r * .93, 0], [r * .93, 1], [0, 1]], M.water('#4aa6d0', .8), 0, .04, 0, g); for (const q of [.2, .8]) ring(r + .005, .018, M.steel(), 0, h * q, 0, g).rotation.x = Math.PI / 2; g.level = (k) => { w.visible = k > .01; w.scale.y = Math.max(.01, k * (h - .08)); }; g.level(.8); return g; };
+const hatch = (w, x, y, z, parent, mat = M.plate(1, '#8f979c')) => { const g = group(x, y, z, parent), l = group(-w / 2, .1, 0, g); [[0, -w / 2], [0, w / 2]].forEach(([a, b]) => box(w + .12, .12, .08, mat, a, .04, b, g)); [-w / 2, w / 2].forEach((a) => box(.08, .12, w + .1, mat, a, .04, 0, g)); box(w, .07, w, mat, w / 2, 0, 0, l); ring(.13, .02, M.chrome(), w / 2, .07, 0, l).rotation.x = Math.PI / 2; g.open = (p) => { l.rotation.z = ease(p) * 1.75; }; return g; };
+const solar = (x, y, z, parent, w = 1.6, h = 1) => { const g = group(x, y, z, parent), p = group(0, .75, 0, g); box(w, .05, h, M.alu(), 0, 0, 0, p); box(w - .06, .02, h - .06, surf({color: '#162a52', roughness: .72, metalness: 0, specularIntensity: .15}), 0, .025, 0, p); for (let i = 1; i < 6; i++) box(.012, .006, h - .06, M.alu(), -w / 2 + i * w / 6, .037, 0, p, .001); for (let i = 1; i < 4; i++) box(w - .06, .006, .012, M.alu(), 0, .037, -h / 2 + i * h / 4, p, .001); p.rotation.x = .55; [[-w * .4, .32], [w * .4, .32], [-w * .4, -.32], [w * .4, -.32]].forEach(([a, b]) => cyl(.025, .75 - b * .55, M.steel(), a, (.75 - b * .55) / 2, b, g)); return g; };
+/** dark(0..1): the light goes out: 0 = day, 1 = night. Rooms keep their own lamps */
+const dark = (k) => { const b = dark.b ??= {s: sun.intensity, e: scene.environmentIntensity, g: sky.material.uniforms.gain.value, h: soft.intensity, r: rim.intensity}; sun.intensity = b.s * (1 - .9 * k); scene.environmentIntensity = b.e * (1 - .88 * k); sky.material.uniforms.gain.value = b.g * (1 - .86 * k); soft.intensity = b.h * (1 - .85 * k); rim.intensity = b.r * (1 - .5 * k); };
+
+/* ═══ the Short itself ═══ */
+const LINES = [
+  'Kalau kamu menemukan *sumur* *kering* di belakang rumah, itu cuma terlihat seperti lubang tua.',
+  'Tapi beberapa meter di bawah tanah, suhunya selalu *stabil* dan *sejuk* sepanjang tahun.',
+  'Jadi kamu turun lewat tangga, lalu menggali ke samping untuk membuat *ruang* *pertama.*',
+  'Tapi tekanan tanah di sekelilingnya bisa membuat dinding galian *runtuh* kapan saja.',
+  'Jadi kamu memasang dinding *beton* *bertulang* untuk menahan tekanan tanah itu.',
+  'Tapi saat hujan deras, air bisa mengalir masuk lewat bibir sumur dan *membanjiri* lantai.',
+  'Jadi kamu menutup bagian atasnya dengan *palka* *baja* kedap air dan saluran pembuangan.',
+  'Tapi di ruang tertutup, udara cepat *pengap* dan oksigen bisa berkurang.',
+  'Jadi kamu memasang *pipa* *ventilasi* dengan kipas yang menarik udara segar ke bawah.',
+  'Tapi jauh di dalam tanah, seluruh ruangan masih *gelap* *gulita.*',
+  'Jadi kamu memasang *panel* *surya* dan baterai di halaman untuk menyalakan lampu hangat.',
+  'Lalu kamu menggali *lantai* *kedua* di bawahnya untuk bar kopi, sofa, dan tangki air bersih.',
+  'Selamat, kamu baru saja membangun *bungker* *kafe* *dua* *lantai* di bawah sumur tua.',
+];
+const SECONDS = 63.3, U = -2.6, B = -5.2, RH = 2.5, UW = 2.9, CW = 2.7; // U = lantai 1, B = lantai 2
+place('garden', {top: false});
+const home = burrow({
+  rooms: {
+    shaft: [-.7, B, 1.4, -B],
+    upper: [.7, U, UW, RH],
+    cafe: [-.7 - CW, B, CW, RH],
+    tank: [.7, B, UW, RH],
+  },
+});
+const F = home.front, stone = () => M.brick(1.5, '#8f5f4a');
+
+// sumur tua di halaman belakang: cincin batu terbelah + atap kayu kecil
+const well = group();
+box(1.4, -B, .75, stone(), 0, B / 2 - .02, -F + .375, well, .01);
+box(1.42, .16, .76, M.grass(2), 0, .03, -F + .37, well, .02);
+// dinding penutup lubang samping sebelum digali
+const plugUpper = box(.16, RH, 2.24, stone(), .72, U + RH / 2, .38, well, .01);
+const plugCafe = box(.16, RH, 2.24, stone(), -.72, B + RH / 2, .38, well, .01);
+const plugTank = box(.16, RH, 2.24, stone(), .72, B + RH / 2, .38, well, .01);
+// bagian dinding sumur di antara lantai 1 dan lantai 2 (kanan & kiri)
+box(.16, .14, 2.24, stone(), .72, -2.65, .38, well, .01);
+box(.16, 2.6, 2.24, stone(), -.72, -1.3, .38, well, .01);
+// bibir sumur batu melengkung
+turned([[.95, 0], [.95, .72]], stone(), 0, .08, .35, well, {wall: .24, cut: Math.PI, cutMat: stone()});
+for (let i = 0; i < 9; i++) {
+  const a = Math.PI * (1 + i / 8);
+  const b = box(.36, .12, .3, M.rock(1, '#a9a196'), Math.cos(a) * .83, .84, .35 + Math.sin(a) * .83, well, .03);
+  b.rotation.y = -a + Math.PI / 2;
+}
+// tiang dan atap kecil sumur
+[-1, 1].forEach((s) => box(.11, 2.05, .11, M.planks(1.2), s * .85, 1.15, .3, well));
+[-1, 1].forEach((s) => {
+  const r = box(2.3, .05, .8, M.planks(1), 0, 2.28, .3 + s * .33, well, .01);
+  r.rotation.x = s * .58;
+});
+cyl(.065, 1.7, M.wood(1), 0, 1.72, .3, well, 'x');
+for (let i = 0; i < 5; i++) ring(.082, .02, M.matte('#c9a672'), -.12 + i * .05, 1.72, .3, well).rotation.y = Math.PI / 2;
+
+// tangga besi vertikal utama di poros sumur
+const LZ = -.62;
+const mainLadder = ladder(-B + .9, 0, B, LZ, well, M.steel('#d9a520'));
+
+// dekorasi halaman belakang cerah
+model('shrub_02', -5.2, .1, -3.6);
+model('shrub_02', 5.2, .1, -4.0, scene, {turn: 90});
+model('tree_stump_01', -2.7, .06, -1.65, scene, {size: .72});
+model('watering_can_metal_01', 2.0, .1, -.55, scene, {turn: 40, size: 1.2});
+model('planter_box_02', 3.0, .1, -2.5);
+for (let i = 0; i < 11; i++) {
+  box(.12, 1.2, .05, M.planks(1, '#a98f72'), -5.5 + i * 1.1, .65, -5.4);
+  box(1.1, .1, .04, M.planks(1, '#a98f72'), -4.95 + i * 1.1, .45, -5.45);
+  box(1.1, .1, .04, M.planks(1, '#a98f72'), -4.95 + i * 1.1, .95, -5.45);
+}
+
+// hook awal: batu jatuh kecil + debu halus di bibir sumur
+const hookDust = steam(16, '#b09172');
+
+// termometer stabilitas suhu tanah di sisi potongan tanah
+const thermo = group(1.55, -1.55, F + .06);
+box(.58, 1.65, .06, M.wood(1), 0, 0, 0, thermo);
+box(.46, 1.5, .03, M.ceramic(), 0, 0, .035, thermo);
+cyl(.042, 1.08, M.glass(), 0, .12, .088, thermo);
+ball(.095, M.paint('#d3261b'), 0, -.46, .088, thermo);
+const redMerc = cyl(.028, 1, M.paint('#d3261b'), 0, 0, .088, thermo);
+for (let i = 0; i < 9; i++) box(i % 4 ? .08 : .14, .014, .01, M.plastic(), .12, -.34 + i * .11, .056, thermo, .002);
+
+// pelapis beton tiap ruangan
+home.upper.line({wall: M.concrete(2.5, '#d2ccc0'), floor: M.parquet(2), left: false});
+home.cafe.line({wall: M.plaster(2.5, '#e0d6c5'), floor: M.parquet(2, '#8b5e3c'), right: false});
+home.tank.line({wall: M.concrete(2.5, '#aeb3b3'), floor: M.floor(2.5), left: false});
+
+// runtuhan tanah (shot 4)
+const clods = Array.from({length: 34}, (_, i) => {
+  const m = lump(.08 + (i * 7 % 5) * .038, M.soil(1, '#a87a55'), 0, 0, 0, scene, i);
+  m.scale.set(1, .7 + (i % 3) * .15, .9);
+  return m;
+});
+
+// palka baja + hujan deras + aliran air masuk dari bibir sumur (shot 6-7)
+const lid = hatch(1.5, 0, .92, .35, scene);
+const rain = Array.from({length: 130}, () => {
+  const m = put(new THREE.CylinderGeometry(.008, .008, .5, 6), M.water('#cfe6f2', .6));
+  m.castShadow = false;
+  return m;
+});
+const pours = [0, 1, 2, 3].map((k) =>
+  flow([
+    [-.6 + k * .1, .8, .3 + k * .08],
+    [-.52 + k * .08, .12, .5],
+    [-.45 + k * .09, -.9, .55],
+    [.2 + k * .08, -1.65, .58],
+    [1.1 + k * .12, U + .12, .6],
+  ], 56, .058 + k % 2 * .014, M.water('#a9d3e2', .55), scene, 1)
+);
+// pipa pembuangan kecil di sisi sumur
+const drainPipe = pipe([[-.75, .25, F], [-1.35, .14, F + .02], [-2.2, .08, F + .02]], .045, M.alu('#9aa2a8'));
+
+// pipa ventilasi & kipas (shot 8-9)
+const VX = 3.15;
+const vent = group();
+cyl(.12, 2.05, M.alu('#c3c8cb'), VX, -.2, F - .02, vent);
+for (const y of [.45, -.25, -.85]) ring(.13, .02, M.steel(), VX, y, F - .02, vent).rotation.x = Math.PI / 2;
+turned([[.28, 0], [.28, .06], [.05, .24], [0, .24]], M.paint('#c8402f'), VX, .86, F - .02, vent);
+const fan = group(VX, U + 2.05, F - .02, vent);
+cyl(.26, .1, M.iron(), 0, .02, 0, fan);
+for (let i = 0; i < 4; i++) {
+  const b = box(.22, .012, .09, M.steel(), Math.cos(i * 1.571) * .14, -.06, Math.sin(i * 1.571) * .14, fan);
+  b.rotation.set(.35, -i * 1.571, 0);
+}
+const airFlow = flow([
+  [VX, 1.35, F],
+  [VX, .05, F + .14],
+  [VX, U + 2.1, F + .14],
+  [VX - .55, U + 1.25, .85],
+  [1.45, U + 1.0, .6],
+], 44, .042, new THREE.MeshBasicMaterial({color: '#9fe4ff'}), scene, 1.5);
+const foul = steam(36, '#8f9a4a');
+
+// panel surya, kabel, baterai, denyut listrik (shot 11)
+const sunny = [0, 1].map((i) => solar(-3.0 + i * 1.45, .08, .32, scene, 1.32, 1.0));
+const cable = pipe([
+  [-1.55, .32, F - .22],
+  [-1.08, .12, F + .03],
+  [-1.08, -.25, F + .03],
+  [1.0, -.25, F + .03],
+  [1.0, U + 2.25, F + .03],
+  [1.0, U + .9, .88],
+], .032, M.rubber('#e0861a'));
+const pulse = flow([
+  [-1.55, .32, F],
+  [-1.08, .12, F + .08],
+  [-1.08, -.25, F + .08],
+  [1.0, -.25, F + .08],
+  [1.0, U + 2.25, F + .08],
+  [1.0, U + .9, .95],
+], 16, .052, M.light('#ffe066', 3.2), scene, .08);
+const batt = group(1.02, U + .08, .72);
+box(.44, .76, .32, M.paint('#f0f1ef'), 0, .4, 0, batt);
+box(.34, .1, .02, M.light('#46e07a', 1.8), 0, .6, .165, batt);
+box(.46, .05, .34, M.plastic(), 0, .025, 0, batt);
+
+// furnitur tiap ruangan (lengkap & tidak tumpang tindih)
+const put3 = (n, x, y, z, o) => model(n, x, y + .08, z, scene, o);
+const UX = home.upper.x, CX = home.cafe.x, TX = home.tank.x;
+const furn = {
+  upper: [
+    put3('sofa_02', UX + .22, U, -.78),
+    put3('modern_coffee_table_01', UX + .22, U, .3),
+    put3('potted_plant_01', UX - 1.05, U, -.82),
+    put3('hanging_picture_frame_02', UX + .22, U + 1.45, -1.38),
+    put3('wall_clock', UX - .95, U + 1.55, -1.38),
+    model('modern_ceiling_lamp_01', UX + .15, U + 2.42, .18, scene, {hang: true, size: .68}),
+  ],
+  cafe: [
+    put3('painted_wooden_cabinet', CX - .48, B, -1.0),
+    put3('vintage_electric_kettle', CX - .18, B + 1.2, -.95),
+    put3('brass_pot_01', CX - .76, B + 1.2, -.95),
+    put3('round_wooden_table_02', CX + .58, B, .35),
+    put3('painted_wooden_chair_01', CX + .06, B, .35, {turn: 90}),
+    put3('painted_wooden_chair_01', CX + 1.08, B, .35, {turn: -90}),
+    put3('hanging_picture_frame_01', CX + .55, B + 1.48, -1.38),
+    model('hanging_industrial_lamp', CX, B + 2.42, .12, scene, {hang: true, size: .82}),
+  ],
+  tank: [
+    tank(.6, 1.7, TX + .58, B + .08, -.45, scene),
+    put3('steel_frame_shelves_01', TX - .72, B, -1.02),
+    put3('portable_generator', TX - .72, B, .45),
+    put3('metal_toolbox', TX + .55, B, .72),
+    put3('korean_fire_extinguisher_01', TX + 1.15, B, -.95),
+    model('hanging_industrial_lamp', TX - .1, B + 2.42, .2, scene, {hang: true, size: .78}),
+  ],
+};
+// uap kopi hangat mengepul dari ketel di bar kopi
+const coffeeSteam = steam(20, '#ffffff');
+
+const hero = person('builder');
+
+const update = (t, s, e) => {
+  const at = (i, a) => lerp(s[i], e[i], a);
+  const L = (i, a, b) => ease(seg(t, at(i, a), at(i, b)));
+  const R = home;
+
+  // hook debu kecil di bibir sumur pada detik 0-3
+  hookDust.at(t, [0, .25, .45], seg(t, .4, 1.1) * (1 - seg(t, 2.2, 3.2)), {up: .55, spread: .35, size: .38, speed: .45});
+
+  // penggalian bertahap
+  R.shaft.dig(1);
+  R.upper.dig(L(2, .14, .88));
+  const dCafe0 = at(11, .04), dCafe1 = at(11, .42), dTank0 = at(11, .34), dTank1 = at(11, .76);
+  R.cafe.dig(ease(seg(t, dCafe0, dCafe1)));
+  R.tank.dig(ease(seg(t, dTank0, dTank1)));
+  plugUpper.visible = t < at(2, .12);
+  plugCafe.visible = t < dCafe0;
+  plugTank.visible = t < dTank0;
+
+  // pemasangan dinding beton
+  R.upper.build(L(4, .08, .75));
+  R.cafe.build(seg(t, dCafe1 - .18, dCafe1 + .35));
+  R.tank.build(seg(t, dTank1 - .18, dTank1 + .35));
+  R.tick(t);
+
+  // termometer suhu tanah (shot 2)
+  arrive(thermo, t, at(1, .2), [1.8, 0, 1.4], .55);
+  thermo.visible = t > at(1, .2) && t < s[2] + .15;
+  thermo.scale.setScalar(1 - seg(t, s[2] - .35, s[2] + .15) * .999);
+  redMerc.scale.y = .56;
+  redMerc.position.y = -.15 + wob(t, .35) * .005;
+
+  // runtuhan tanah + getaran kamera (shot 4)
+  const cv0 = at(3, .22), fall = t > cv0 && t < s[4] + 1.3;
+  clods.forEach((m, i) => {
+    const a = cv0 + (i % 12) * .09, q = Math.max(0, t - a);
+    const y0 = U + 2.38, yf = U + .12 + (i % 3) * .1;
+    const y = Math.max(yf, y0 - 4.9 * q * q);
+    m.visible = fall && t > a && t < s[4] + .72;
+    let px = 1.0 + (i * 37 % 100) / 100 * 2.3;
+    let pz = -.95 + (i * 53 % 100) / 100 * 2.0;
+    const near = Math.hypot(px - 2.0, pz - .52);
+    if (near < .82) {
+      px = 2.0 + (px - 2.0 || .01) / (near || 1) * .82;
+      pz = Math.min(1.22, .52 + (pz - .52) / (near || 1) * .82);
+    }
+    m.position.set(px, y, pz);
+    m.rotation.set(q * 3.1 * (y > yf), i, 0);
+    m.scale.setScalar(Math.max(.01, 1 - ease(seg(t, s[4], s[4] + .68))));
+  });
+  if (t > cv0 && t < cv0 + 1.8) {
+    home.dusty.push([2.25, U + 1.0, .5, 4.5]);
+    home.tick(t);
+  }
+  shake = t > cv0 && t < cv0 + 1.35 ? .72 * (1 - seg(t, cv0, cv0 + 1.35)) : 0;
+
+  // banjir hujan (shot 6) & palka baja + saluran buang (shot 7)
+  const storm = seg(t, s[5] - .1, s[5] + .35) * (1 - seg(t, e[6] - .1, s[7] + .45));
+  const shut = at(6, .52);
+  const wet = seg(t, at(5, .24), at(5, .9)) * (1 - ease(seg(t, shut + .2, s[7] + .8)));
+  rain.forEach((m, i) => {
+    m.visible = storm > i / 130;
+    const q = (t * 1.9 + (i * 61 % 97) / 97) % 1;
+    m.position.set(-4.8 + (i * 71 % 101) / 10.3, 6.0 - q * 5.6, -2.4 + (i * 37 % 41) / 10);
+  });
+  pours.forEach((p, k) => p.at(t + k * .37, storm * seg(t, at(5, .08), at(5, .28)) * (1 - seg(t, shut - .1, shut + .1)), 1.15));
+  R.upper.water(wet * .62, t);
+  R.shaft.water(0, t);
+  arrive(lid, t, at(6, .04), [0, 3, 0], .5);
+  lid.open(1 - out(seg(t, shut - .35, shut)));
+  arrive(drainPipe, t, at(6, .22), [-1.2, 0, 0], .45);
+
+  // udara pengap (shot 8) & pipa ventilasi kipas (shot 9)
+  const bad = seg(t, at(7, .2), at(7, .8)) * (1 - seg(t, at(8, .48), e[8] + .3));
+  foul.at(t, [UX - .3, U + .65, .45], bad * .85, {up: 1.05, spread: 2.6, size: 1.25, speed: .24});
+  arrive(vent, t, at(8, .06), [0, 5.5, 0], .65);
+  fan.rotation.y = t * 16 * seg(t, at(8, .28), at(8, .58));
+  airFlow.at(t, seg(t, at(8, .35), at(8, .68)) * (1 - seg(t, s[9] - .3, s[9])), .58);
+
+  // gelap total (shot 10) & panel surya + lampu hangat (shot 11)
+  const on = seg(t, at(10, .74), at(10, .86));
+  const night = ease(seg(t, s[9] - .1, at(9, .48))) * (1 - .75 * ease(seg(t, at(10, .02), at(10, .18)))) * (1 - on);
+  dark(night);
+  sunny.forEach((o, i) => arrive(o, t, at(10, .05) + i * .15, [0, 3, 0], .5));
+  arrive(cable, t, at(10, .28), [0, 0, .6], .4);
+  arrive(batt, t, at(10, .36), [0, 1.5, 1], .45);
+  pulse.at(t, seg(t, at(10, .4), at(10, .54)) * (1 - seg(t, s[11] - .2, s[11])), .55);
+
+  // pencahayaan tiap ruangan
+  R.upper.lamp(on * .95 + .22 * seg(t, s[2], e[2]) * (1 - seg(t, s[9], at(9, .4))));
+  R.cafe.lamp(.95 * seg(t, dCafe1 - .05, dCafe1 + .45), '#ffcb80');
+  R.tank.lamp(.75 * seg(t, dTank1 - .05, dTank1 + .45), '#cde8ff');
+
+  // munculnya furnitur secara berurutan
+  furn.upper.forEach((o, i) => pop(o, t, at(10, .78) + i * .1));
+  furn.cafe.forEach((o, i) => pop(o, t, dCafe1 + .08 + i * .08));
+  furn.tank.forEach((o, i) => pop(o, t, dTank1 + .08 + i * .08));
+  furn.tank[0].level(.12 + .78 * ease(seg(t, dTank1 + .35, dTank1 + 1.8)));
+
+  // uap kopi mengepul di bar kopi
+  coffeeSteam.at(t, [CX - .18, B + 1.55, -.95], seg(t, dCafe1 + .5, dCafe1 + 1.2) * .72, {up: .65, spread: .18, size: .28, speed: .45});
+
+  // koreografi karakter builder
+  const Z = LZ + .4;
+  const fl = Math.max(0, .08 - .1 * (1 - ease(L(4, .08, .75))));
+  hero.act(t, [
+    {at: 0, x: 2.35, y: .1, z: .7, do: 'idle', face: -55},
+    {at: .15, x: 1.35, do: 'point', to: [0, .35, .42], face: -90},
+    {at: s[1] - .4, x: 0, y: -.6, z: Z, dur: .02, do: 'hold', face: 180},
+    {at: s[1] - .35, y: U, dur: Math.max(.8, at(1, .82) - s[1] + .35), do: 'look', face: 55},

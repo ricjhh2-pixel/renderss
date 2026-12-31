@@ -1,4 +1,4 @@
-name: Render Dig Sumur Kafe (720p 30fps + GTAO)
+name: Render Dig Sumur Kafe (720p 30fps + GTAO -> 1080p)
 
 on:
   workflow_dispatch:
@@ -26,7 +26,7 @@ jobs:
           playwright install chromium
           playwright install-deps chromium
 
-      - name: Render shard ${{ matrix.shard }}
+      - name: Render shard ${{ matrix.shard }} (720x1280 30fps + GTAO)
         env:
           SHARD: ${{ matrix.shard }}
           TOTAL_SHARDS: 4
@@ -41,7 +41,7 @@ jobs:
   merge:
     needs: render
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
 
@@ -55,18 +55,21 @@ jobs:
           pattern: shard-*
           merge-multiple: true
 
-      - name: Merge shards + Puck voiceover into final MP4
+      - name: Merge shards + Puck voiceover & auto-upscale 720p -> 1080p
         run: |
           ls -lh shard_*.mp4 narasi_sumur_kafe_2_lantai_puck.wav
           printf "file '%s'\n" shard_0.mp4 shard_1.mp4 shard_2.mp4 shard_3.mp4 > concat.txt
           ffmpeg -y -f concat -safe 0 -i concat.txt \
             -i narasi_sumur_kafe_2_lantai_puck.wav \
-            -c:v copy -c:a aac -b:a 192k -shortest -movflags +faststart \
-            dig-sumur-kafe-final.mp4
-          ls -lh dig-sumur-kafe-final.mp4
+            -vf "scale=1080:1920:flags=lanczos,unsharp=5:5:0.4:5:5:0.0" \
+            -c:v libx264 -preset fast -crf 18 -pix_fmt yuv420p \
+            -c:a aac -b:a 192k -shortest -movflags +faststart \
+            dig-sumur-kafe-final-1080p.mp4
+          ffprobe -v error -select_streams v:0 -show_entries stream=width,height,r_frame_rate,duration -of default=noprint_wrappers=1 dig-sumur-kafe-final-1080p.mp4
+          ls -lh dig-sumur-kafe-final-1080p.mp4
 
       - uses: actions/upload-artifact@v4
         with:
-          name: dig-sumur-kafe-final-mp4
-          path: dig-sumur-kafe-final.mp4
+          name: dig-sumur-kafe-final-1080p-mp4
+          path: dig-sumur-kafe-final-1080p.mp4
           retention-days: 7

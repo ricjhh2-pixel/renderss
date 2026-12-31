@@ -1,0 +1,85 @@
+name: Render Rumah Anti Banjir (720p 30fps + GTAO -> 1080p 60fps)
+
+on:
+  workflow_dispatch:
+
+jobs:
+  prep_audio:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Generate Charon voiceover via Gemini API
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: python3 rumah-anti-banjir/gen_audio.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: narasi-charon-wav
+          path: rumah-anti-banjir/narasi_charon.wav
+
+  render:
+    needs: prep_audio
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: narasi-charon-wav
+          path: rumah-anti-banjir
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install FFmpeg & Playwright Chromium
+        run: |
+          sudo apt-get update && sudo apt-get install -y ffmpeg
+          pip install playwright
+          playwright install --with-deps chromium
+      - name: Render shard ${{ matrix.shard }}
+        env:
+          SHARD: ${{ matrix.shard }}
+          TOTAL_SHARDS: "4"
+          FPS: "30"
+        run: python3 rumah-anti-banjir/render_shard.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: banjir-shard-${{ matrix.shard }}
+          path: shard-${{ matrix.shard }}.mp4
+
+  merge:
+    needs: [prep_audio, render]
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: narasi-charon-wav
+          path: rumah-anti-banjir
+      - uses: actions/download-artifact@v4
+        with:
+          path: shards
+          pattern: banjir-shard-*
+          merge-multiple: true
+      - name: Merge, interpolate 30->60fps, upscale 720->1080p & mux Charon audio
+        run: |
+          sudo apt-get update && sudo apt-get install -y ffmpeg
+          printf "file '%s'\n" shards/shard-0.mp4 shards/shard-1.mp4 shards/shard-2.mp4 shards/shard-3.mp4 > list.txt
+          ffmpeg -y -f concat -safe 0 -i list.txt -c copy merged_720p30.mp4
+          ffmpeg -y -i merged_720p30.mp4 -i rumah-anti-banjir/narasi_charon.wav \
+            -vf "minterpolate=fps=60:mi_mode=mci:mc_mode=aobmc:me_mode=bidir:vsbmc=1,scale=1080:1920:flags=lanczos,unsharp=5:5:0.4:5:5:0.0" \
+            -c:v libx264 -preset medium -crf 18 -pix_fmt yuv420p \
+            -c:a aac -b:a 192k -shortest -movflags +faststart \
+            rumah_anti_banjir_1080p_60fps.mp4
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rumah-anti-banjir-1080p-60fps-mp4
+          path: rumah_anti_banjir_1080p_60fps.mp4

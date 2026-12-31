@@ -1,4 +1,4 @@
-name: Render Dig Sumur Kafe (720p 30fps + GTAO -> 1080p)
+name: Render Dig Sumur Kafe (720p 30fps + GTAO -> 1080p 60fps)
 
 on:
   workflow_dispatch:
@@ -41,7 +41,7 @@ jobs:
   merge:
     needs: render
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
 
@@ -55,21 +55,21 @@ jobs:
           pattern: shard-*
           merge-multiple: true
 
-      - name: Merge shards + Puck voiceover & auto-upscale 720p -> 1080p
+      - name: Merge shards, interpolate 30->60fps at 720p, upscale 1080p + Puck audio
         run: |
           ls -lh shard_*.mp4 narasi_sumur_kafe_2_lantai_puck.wav
           printf "file '%s'\n" shard_0.mp4 shard_1.mp4 shard_2.mp4 shard_3.mp4 > concat.txt
           ffmpeg -y -f concat -safe 0 -i concat.txt \
             -i narasi_sumur_kafe_2_lantai_puck.wav \
-            -vf "scale=1080:1920:flags=lanczos,unsharp=5:5:0.4:5:5:0.0" \
+            -vf "minterpolate=fps=60:mi_mode=mci:mc_mode=aobmc:me_mode=bidir:vsbmc=1,scale=1080:1920:flags=lanczos,unsharp=5:5:0.4:5:5:0.0" \
             -c:v libx264 -preset fast -crf 18 -pix_fmt yuv420p \
             -c:a aac -b:a 192k -shortest -movflags +faststart \
-            dig-sumur-kafe-final-1080p.mp4
-          ffprobe -v error -select_streams v:0 -show_entries stream=width,height,r_frame_rate,duration -of default=noprint_wrappers=1 dig-sumur-kafe-final-1080p.mp4
-          ls -lh dig-sumur-kafe-final-1080p.mp4
+            dig-sumur-kafe-final-1080p-60fps.mp4
+          ffprobe -v error -select_streams v:0 -show_entries stream=width,height,r_frame_rate,duration -of default=noprint_wrappers=1 dig-sumur-kafe-final-1080p-60fps.mp4
+          ls -lh dig-sumur-kafe-final-1080p-60fps.mp4
 
       - uses: actions/upload-artifact@v4
         with:
-          name: dig-sumur-kafe-final-1080p-mp4
-          path: dig-sumur-kafe-final-1080p.mp4
+          name: dig-sumur-kafe-final-1080p-60fps-mp4
+          path: dig-sumur-kafe-final-1080p-60fps.mp4
           retention-days: 7

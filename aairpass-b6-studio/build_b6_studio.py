@@ -192,7 +192,24 @@ def main():
         if "end" in item:
             item["until"] = item.pop("end")
     s.write(project_dir)
-
+    def _normalize_span_keys(obj):
+        if isinstance(obj, dict):
+            if any(k in obj for k in ("actor", "box", "ball", "rod", "tri", "shape", "kind")):
+                if "start" in obj:
+                    obj["from"] = obj.pop("start")
+                if "end" in obj:
+                    obj["until"] = obj.pop("end")
+            for v in obj.values():
+                _normalize_span_keys(v)
+        elif isinstance(obj, list):
+            for v in obj:
+                _normalize_span_keys(v)
+    project_json_path = Path(project_dir) / "project.json"
+    if project_json_path.exists():
+        project_data = json.loads(project_json_path.read_text(encoding="utf-8"))
+        _normalize_span_keys(project_data)
+        project_json_path.write_text(json.dumps(project_data, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+        
     mix = Mix(s.duration)
     mix.mark(s0 + 0.3, "hook pop")
     mix.note(s0 + 0.3, 69, 0.03, 0.22)

@@ -53,6 +53,7 @@ jobs:
           HEIGHT: ${{ inputs.height || '1280' }}
         run: |
           rm -rf frames out.mp4 render_meta.json
+          if [ "${SCENE##*.}" = "txt" ]; then cp "$SCENE" "${SCENE%.txt}.html"; SCENE="${SCENE%.txt}.html"; fi
           node render.js "$SCENE" "$FPS" "$WIDTH" "$HEIGHT" frames
 
       - name: Encode out.mp4 with FFmpeg (optional audio mux)

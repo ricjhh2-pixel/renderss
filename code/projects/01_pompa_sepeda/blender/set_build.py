@@ -272,7 +272,7 @@ def build_fence_sky():
     # pagar belakang + sisi
     for (x0, y0, x1, y1) in ((-9.5, 13.6, 9.5, 13.6), (-9.5, 13.6, -9.5, -6.0), (9.5, 13.6, 9.5, -6.0)):
         p1, p2 = Vector((x0, y0)), Vector((x1, y1))
-        n = max(2, int(p1.distance(p2) / 2.2))
+        n = max(2, int((p1 - p2).length / 2.2))
         for i in range(n + 1):
             q = p1.lerp(p2, i / n)
             box(f'FenPost_{x0}_{i}', (0.09, 0.09, 1.0), (q.x, q.y, 0.5), M['fence'])
@@ -549,6 +549,11 @@ def build_belt_and_hoses():
     belt.between(w_top, p_top, 0.022, 0.035, mi=0)
     belt.between(w_bot, p_bot, 0.022, 0.035, mi=0)
     b = belt.build('Belt', [M['belt']])
+    # ikut sepeda saat diangkat ke dudukan (parent + inverse agar posisi dunia tetap)
+    bike = D.objects.get('Sepeda')
+    if bike:
+        b.parent = bike
+        b.matrix_parent_inverse = (Matrix.Translation(RIG) @ Matrix.Rotation(RIG_RZ, 4, 'Z')).inverted()
     # selang hisap: inlet pompa -> tanah -> sumur (ke bawah air)
     pin = wpt((-1.05, 0, 0.02))
     pts = sag(pin, (1.2, 5.6, 0.05), 16, 0.02)
@@ -723,8 +728,8 @@ def build_bubbles(joint):
 
 # ---------------- flow arrows & label istilah ----------------
 def build_flows(hose_in, hose_out):
-    f_in = curve('FlowIn', [tuple(p) for p in hose_in.data.splines[0].points], 0.016, M['flow'])
-    f_out = curve('FlowOut', [tuple(p) for p in hose_out.data.splines[0].points], 0.014, M['flow'])
+    f_in = curve('FlowIn', [tuple(p.co[:3]) for p in hose_in.data.splines[0].points], 0.016, M['flow'])
+    f_out = curve('FlowOut', [tuple(p.co[:3]) for p in hose_out.data.splines[0].points], 0.014, M['flow'])
     for c in (f_in, f_out):
         c.hide_render = True; c.hide_viewport = True
     return f_in, f_out

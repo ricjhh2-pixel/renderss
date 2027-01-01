@@ -160,7 +160,7 @@ t_terkunci = W('cta', 'terkunci'); t_bahaya = W('cta', 'berbahaya')
 t_begitulah = W('outro', 'begitulah'); t_jadi = W('outro', 'jadi')
 
 RIG = SB.RIG; WELL = SB.WELL; TOWER = SB.TOWER; GAR = SB.GAR; TREE = SB.TREE
-BEDS = SB.BEDS; TOWER_H = SB.TOWER_H
+BEDS = SB.BEDS; TOWER_H = SB.TOWER_H; BENCH = SB.BENCH
 RIGRZ = SB.RIG_RZ
 
 # ---------------- kamera ----------------

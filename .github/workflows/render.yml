@@ -1,0 +1,357 @@
+name: Render Video
+
+on:
+  workflow_dispatch:
+    inputs:
+      project:
+        description: "Folder proyek relatif dari root repo"
+        required: true
+        default: "code/projects/01_pompa_sepeda"
+      mode:
+        description: "Mode"
+        type: choice
+        options:
+          - voice
+          - stills
+          - preview
+          - hd
+        default: stills
+      stills:
+        description: "Waktu still dalam detik, dipisah koma (mode stills)"
+        required: false
+        default: "1.5,10,30"
+      tag:
+        description: "Nama versi output (kosong = otomatis)"
+        required: false
+        default: ""
+      voice_mode:
+        description: "auto = pakai vo.wav jika sudah ada; force = buat ulang suara"
+        type: choice
+        options:
+          - auto
+          - force
+        default: auto
+
+permissions:
+  contents: write
+
+env:
+  LIBGL_ALWAYS_SOFTWARE: "1"
+  GALLIUM_DRIVER: llvmpipe
+  PYTHONUNBUFFERED: "1"
+  PROJECT: ${{ github.event.inputs.project }}
+  MODE: ${{ github.event.inputs.mode }}
+  STILLS: ${{ github.event.inputs.stills }}
+  TAG: ${{ github.event.inputs.tag }}
+  VOICE_MODE: ${{ github.event.inputs.voice_mode }}
+
+jobs:
+  prep:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 150
+    outputs:
+      frames: ${{ steps.build.outputs.frames }}
+      ver: ${{ steps.ver.outputs.ver }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Dependensi sistem (Blender + GL + ffmpeg + font)
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends \
+            ffmpeg xvfb fonts-dejavu-core python3-venv \
+            libx11-6 libxi6 libxxf86vm1 libxfixes3 libxrender1 libxrandr2 libxkbcommon0 libsm6 \
+            libgl1 libegl1 libgles2 libgl1-mesa-dri libglx-mesa0 libegl-mesa0
+
+      - name: Cache Blender
+        id: cache-blender
+        uses: actions/cache@v4
+        with:
+          path: .blender
+          key: blender-5.3.1-linux-x64
+
+      - name: Unduh Blender 5.3.1
+        if: steps.cache-blender.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p .blender
+          curl -fsSL -o /tmp/blender.tar.xz https://download.blender.org/release/Blender5.3/blender-5.3.1-linux-x64.tar.xz
+          tar -xJf /tmp/blender.tar.xz -C .blender --strip-components=1
+          rm -f /tmp/blender.tar.xz
+
+      - name: Siapkan Python
+        run: |
+          set -euo pipefail
+          python3 -m venv .venv
+          .venv/bin/pip install -q --upgrade pip
+          .venv/bin/pip install -q numpy Pillow
+          echo "$PWD/.venv/bin" >> "$GITHUB_PATH"
+          echo "$PWD/.blender" >> "$GITHUB_PATH"
+          echo "$PWD/.blender/blender" > code/blender_path.txt
+          echo "== Versi Blender =="
+          "$PWD/.blender/blender" -b --version | head -2
+
+      - name: Cache model Whisper
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/huggingface
+          key: hf-faster-whisper-small-v1
+
+      - name: Suara - Gemini TTS + timing kata
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: |
+          set -euo pipefail
+          P="$PROJECT"
+          if [ -f "$P/audio/vo.wav" ] && [ "$VOICE_MODE" != "force" ] && [ "$MODE" != "voice" ]; then
+            echo "audio/vo.wav sudah ada -> lewati pembuatan suara (voice_mode=force untuk buat ulang)"
+            exit 0
+          fi
+          if [ -z "${GEMINI_API_KEY:-}" ]; then echo "ERROR: secret GEMINI_API_KEY kosong"; exit 1; fi
+          python3 "$P/audio/gen_voice.py" "$P"
+          python3 -m pip install -q faster-whisper
+          python3 code/tools/transcribe.py "$P/audio/vo_raw.wav" "$P/audio/raw_words.json" "$P/script_vo.txt" --lang id --model small || echo "transkrip gagal -> make_words pakai estimasi"
+          python3 "$P/audio/make_words.py" "$P"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add "$P/audio/vo.wav" "$P/audio/vo_words.json"
+          if ! git diff --cached --quiet; then
+            git commit -m "suara: vo.wav + vo_words.json"
+            git push origin HEAD:main || echo "push vo gagal (lanjut pakai file lokal)"
+          else
+            echo "vo.wav/vo_words.json tidak berubah"
+          fi
+
+      - name: Build scene + render stills (mode stills)
+        id: build
+        if: inputs.mode != 'voice'
+        run: |
+          set -euo pipefail
+          P="$PROJECT"
+          ARG=""
+          if [ "$MODE" = "preview" ] || [ "$MODE" = "stills" ]; then ARG="--preview"; fi
+          if [ "$MODE" = "stills" ]; then
+            xvfb-run -a -s "-screen 0 1280x1024x24" python3 code/tools/blender.py -b -y \
+              --python "$P/blender/shots.py" -- "$P" $ARG --stills "$STILLS"
+          else
+            xvfb-run -a -s "-screen 0 1280x1024x24" python3 code/tools/blender.py -b -y \
+              --python "$P/blender/shots.py" -- "$P" $ARG --save
+          fi
+          TOTAL="$(python3 -c "import json; print(json.load(open('$P/out/timeline.json'))['frames'])")"
+          echo "frames=$TOTAL" >> "$GITHUB_OUTPUT"
+          echo "TOTAL FRAMES: $TOTAL"
+
+      - name: Versi
+        id: ver
+        run: |
+          if [ "$MODE" = "preview" ]; then VER="${TAG:-preview_v${{ github.run_number }}}"; else VER="${TAG:-v${{ github.run_number }}}"; fi
+          echo "ver=$VER" >> "$GITHUB_OUTPUT"
+          echo "VER=$VER"
+
+      - name: Upload build (blend + audio + timeline)
+        if: inputs.mode != 'voice'
+        uses: actions/upload-artifact@v4
+        with:
+          name: build
+          path: |
+            ${{ env.PROJECT }}/out/scene*.blend
+            ${{ env.PROJECT }}/out/timeline.json
+            ${{ env.PROJECT }}/audio/vo.wav
+            ${{ env.PROJECT }}/audio/vo_words.json
+            ${{ env.PROJECT }}/overlays.py
+            ${{ env.PROJECT }}/sfx_cues.py
+            ${{ env.PROJECT }}/sheet.py
+          if-no-files-found: warn
+
+      - name: Upload stills
+        if: inputs.mode == 'stills'
+        uses: actions/upload-artifact@v4
+        with:
+          name: stills
+          path: ${{ env.PROJECT }}/out/stills_preview/
+          if-no-files-found: warn
+
+  render:
+    needs: prep
+    if: inputs.mode == 'preview' || inputs.mode == 'hd'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Dependensi sistem (GL)
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends \
+            xvfb libx11-6 libxi6 libxxf86vm1 libxfixes3 libxrender1 libxrandr2 libxkbcommon0 libsm6 \
+            libgl1 libegl1 libgles2 libgl1-mesa-dri libglx-mesa0 libegl-mesa0
+
+      - name: Cache Blender
+        id: cache-blender
+        uses: actions/cache@v4
+        with:
+          path: .blender
+          key: blender-5.3.1-linux-x64
+
+      - name: Unduh Blender 5.3.1
+        if: steps.cache-blender.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p .blender
+          curl -fsSL -o /tmp/blender.tar.xz https://download.blender.org/release/Blender5.3/blender-5.3.1-linux-x64.tar.xz
+          tar -xJf /tmp/blender.tar.xz -C .blender --strip-components=1
+          rm -f /tmp/blender.tar.xz
+
+      - name: Unduh hasil build
+        uses: actions/download-artifact@v4
+        with:
+          name: build
+          path: ${{ env.PROJECT }}
+
+      - name: Render shard ${{ matrix.shard }} / 4
+        env:
+          SHARD: ${{ matrix.shard }}
+          TOTAL: ${{ needs.prep.outputs.frames }}
+        run: |
+          set -euo pipefail
+          P="$PROJECT"
+          S=$(( TOTAL * SHARD / 4 + 1 ))
+          E=$(( TOTAL * (SHARD + 1) / 4 ))
+          if [ "$S" -gt "$E" ]; then echo "shard kosong"; exit 0; fi
+          if [ "$MODE" = "preview" ]; then BLEND="$P/out/scene_preview.blend"; else BLEND="$P/out/scene.blend"; fi
+          echo "Render frames $S..$E dari $TOTAL"
+          mkdir -p "$P/out/frames_preview" "$P/out/frames"
+          xvfb-run -a -s "-screen 0 1280x1024x24" "$PWD/.blender/blender" -b "$BLEND" -s "$S" -e "$E" -a
+          ls "$P/out/frames_preview" 2>/dev/null | wc -l || true
+          ls "$P/out/frames" 2>/dev/null | wc -l || true
+
+      - name: Upload frames shard ${{ matrix.shard }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: frames-${{ matrix.shard }}
+          path: |
+            ${{ env.PROJECT }}/out/frames_preview/
+            ${{ env.PROJECT }}/out/frames/
+          if-no-files-found: error
+
+  finish:
+    needs: [prep, render]
+    if: ${{ always() && inputs.mode != 'voice' && !cancelled() && (inputs.mode == 'stills' || needs.render.result == 'success') }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 150
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Dependensi sistem (ffmpeg + font)
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends ffmpeg fonts-dejavu-core python3-venv
+
+      - name: Siapkan Python
+        run: |
+          set -euo pipefail
+          python3 -m venv .venv
+          .venv/bin/pip install -q --upgrade pip
+          .venv/bin/pip install -q numpy Pillow
+          echo "$PWD/.venv/bin" >> "$GITHUB_PATH"
+
+      - name: Unduh build
+        uses: actions/download-artifact@v4
+        with:
+          name: build
+          path: ${{ env.PROJECT }}
+
+      - name: Unduh stills
+        if: inputs.mode == 'stills'
+        uses: actions/download-artifact@v4
+        with:
+          name: stills
+          path: ${{ env.PROJECT }}/out/stills_preview
+
+      - name: Unduh frames (gabung semua shard)
+        if: inputs.mode != 'stills'
+        uses: actions/download-artifact@v4
+        with:
+          pattern: frames-*
+          path: ${{ env.PROJECT }}/out/frames_merge_tmp
+          merge-multiple: true
+
+      - name: Gabung caption + suara + MP4 + contact sheet
+        if: inputs.mode != 'stills'
+        run: |
+          set -euo pipefail
+          P="$PROJECT"
+          mkdir -p "$P/audio/sfx"
+          if [ "$MODE" = "preview" ]; then DST="$P/out/frames_preview"; SRC="$P/out/frames_merge_tmp/frames_preview"; else DST="$P/out/frames"; SRC="$P/out/frames_merge_tmp/frames"; fi
+          mkdir -p "$DST"
+          if [ -d "$SRC" ]; then mv "$SRC/"*.png "$DST/"; else mv "$P/out/frames_merge_tmp/"*.png "$DST/"; fi
+          rm -rf "$P/out/frames_merge_tmp"
+          echo "frames terkumpul: $(ls "$DST" | wc -l)"
+          python3 code/tools/composite.py "$P" "$MODE"
+          python3 code/tools/make_sfx.py "$P/audio/sfx" || true
+          VER="${{ needs.prep.outputs.ver }}"
+          python3 code/tools/mix_sfx.py "$P" "$MODE" "$VER"
+          PNAME="$(basename "$P")"
+          if [ "$MODE" = "preview" ]; then VID="$P/versions/$VER/${PNAME}_preview_540x960.mp4"; else VID="$P/versions/$VER/${PNAME}_1080x1920.mp4"; fi
+          python3 code/tools/contact_sheet.py "$VID" "$P/versions/$VER/contact_sheet.jpg" "$P"
+
+      - name: Kumpulkan hasil
+        run: |
+          set -u
+          P="$PROJECT"
+          VER="${{ needs.prep.outputs.ver }}"
+          mkdir -p dist
+          if [ "$MODE" = "stills" ]; then
+            if [ -d "$P/out/stills_preview" ]; then cp -r "$P/out/stills_preview" dist/stills_preview; fi
+          else
+            if [ -d "$P/versions/$VER" ]; then cp -r "$P/versions/$VER" "dist/versions_$VER"; fi
+            if [ -f "$P/out/timeline.json" ]; then cp "$P/out/timeline.json" dist/timeline.json; fi
+            if [ -f "$P/out/comp_preview.mp4" ]; then cp "$P/out/comp_preview.mp4" dist/; fi
+            if [ -f "$P/out/comp_hd.mp4" ]; then cp "$P/out/comp_hd.mp4" dist/; fi
+          fi
+          find dist -type f | sort | head -50
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: hasil-${{ github.run_id }}-${{ inputs.mode }}
+          path: dist/
+          if-no-files-found: warn
+
+      - name: Publish ke branch renders
+        run: |
+          set -u
+          if [ ! -d dist ] || [ -z "$(find dist -type f 2>/dev/null | head -1)" ]; then echo "tidak ada hasil untuk dipublish"; exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if git fetch origin renders 2>/dev/null && git show-ref --verify --quiet refs/remotes/origin/renders; then
+            git checkout -f -B renders origin/renders
+          else
+            git checkout -f --orphan renders
+            git rm -rf --cached . >/dev/null 2>&1 || true
+            find . -mindepth 1 -maxdepth 1 ! -name .git ! -name dist -exec rm -rf {} +
+          fi
+          RUN="runs/run${GITHUB_RUN_NUMBER}_${MODE}"
+          mkdir -p "$RUN"
+          cp -r dist/. "$RUN/"
+          rm -rf dist
+          git add -A "$RUN"
+          git commit -m "render run #${GITHUB_RUN_NUMBER} (${MODE})" || echo "tidak ada perubahan"
+          git push origin renders
+          echo "Published ke branch renders: $RUN"
+
+      - name: Ringkasan
+        if: always()
+        run: |
+          {
+            echo "### Render $MODE - $PROJECT"
+            echo ""
+            echo "- Run: #${{ github.run_number }}"
+            echo "- Status: ${{ job.status }}"
+            echo "- Hasil di branch \`renders\`: \`runs/run${{ github.run_number }}_${MODE}/\`"
+          } >> "$GITHUB_STEP_SUMMARY"

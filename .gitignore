@@ -1,0 +1,10 @@
+.venv/
+.blender/
+dist/
+code/blender_path.txt
+**/out/frames*/
+**/out/stills*/
+**/out/*.blend
+**/out/*.blend1
+__pycache__/
+*.pyc

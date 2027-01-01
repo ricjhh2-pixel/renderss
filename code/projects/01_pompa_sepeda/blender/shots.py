@@ -189,36 +189,36 @@ shot(t_layu, t_sumur, (3.0, 4.6, 1.6), (2.7, 5.5, 1.5), (BEDS[2][0], BEDS[2][1],
 shot(t_sumur, T['f1'], (WELL.x - 1.9, WELL.y - 2.6, 2.1), (WELL.x - 1.4, WELL.y - 1.9, 1.75), (WELL.x, WELL.y, 0.8), (WELL.x, WELL.y, 0.75), 36, 3.5)
 # f1: angkat sepeda -> pasang sabuk -> selang turun/naik (wide BICYCLE-POWERED PUMP)
 shot(T['f1'], t_sambung, (RIG.x - 2.6, RIG.y - 3.2, 1.35), (RIG.x - 2.0, RIG.y - 2.4, 1.25), (RIG.x, RIG.y, 0.55), (RIG.x, RIG.y, 0.6), 34, 4.0)
-shot(t_sambung, t_tandon1, (RIG.x - 1.7, RIG.y - 2.1, 1.05), (RIG.x - 1.3, RIG.y - 1.6, 0.95), (RIG.x - 0.4, RIG.y, 0.45), (RIG.x - 0.5, RIG.y, 0.5), 40, 3.0)
+shot(t_sambung, t_tandon1, (RIG.x - 2.5, RIG.y - 3.1, 1.30), (RIG.x - 2.1, RIG.y - 2.5, 1.15), (RIG.x - 0.4, RIG.y, 0.50), (RIG.x - 0.5, RIG.y, 0.55), 36, 3.2)
 shot(t_tandon1, T['t1'], (RIG.x + 3.6, RIG.y - 6.8, 2.9), (RIG.x + 2.6, RIG.y - 5.2, 2.4), (RIG.x, RIG.y + 0.6, 0.9), (RIG.x - 0.2, RIG.y + 0.8, 1.0), 30)
 shot(T['t1'], T['p2'], (RIG.x - 3.4, RIG.y - 5.6, 2.2), (RIG.x - 2.8, RIG.y - 4.6, 1.9), (RIG.x, RIG.y, 0.9), (RIG.x, RIG.y + 0.4, 0.9), 32)
 # p2: kayuh, air naik dikit lalu turun
-shot(T['p2'], t_turun2, (RIG.x - 1.9, RIG.y - 2.5, 1.15), (RIG.x - 1.5, RIG.y - 1.9, 1.05), (RIG.x - 0.7, RIG.y, 0.55), (RIG.x - 0.75, RIG.y, 0.5), 38, 3.2)
+shot(T['p2'], t_turun2, (RIG.x - 2.9, RIG.y - 3.6, 1.60), (RIG.x - 2.3, RIG.y - 2.7, 1.40), (RIG.x - 0.7, RIG.y, 0.70), (RIG.x - 0.75, RIG.y, 0.65), 34, 3.5)
 shot(t_turun2, T['f2'], (1.6, 3.4, 1.0), (1.5, 4.1, 0.9), (RIG.x - 0.7, RIG.y, 0.5), (RIG.x - 0.7, RIG.y, 0.5), 34, 3.5)
-# f2: zoom bubble klep
-shot(T['f2'], t_menutup, (WELL.x - 0.9, WELL.y - 2.2, 1.9), (WELL.x - 0.6, WELL.y - 1.75, 1.62), (WELL.x - 0.4, WELL.y - 1.35, 1.35), (WELL.x - 0.4, WELL.y - 1.35, 1.35), 34, 3.0)
-shot(t_menutup, T['t2'], (WELL.x - 1.3, WELL.y - 2.8, 2.1), (WELL.x - 1.0, WELL.y - 2.2, 1.85), (WELL.x - 0.4, WELL.y - 1.35, 1.4), (WELL.x - 0.4, WELL.y - 1.35, 1.4), 32, 3.5)
+# f2: zoom bubble klep (bubble r=0.78 di WELL+(-0.35,-1.35,1.35); kamera WAJIB di depan bubble, jarak >= 2.2)
+shot(T['f2'], t_menutup, (WELL.x - 0.35, WELL.y - 3.9, 1.45), (WELL.x - 0.35, WELL.y - 3.6, 1.40), (WELL.x - 0.35, WELL.y - 1.35, 1.35), (WELL.x - 0.35, WELL.y - 1.35, 1.30), 36, 3.2)
+shot(t_menutup, T['t2'], (WELL.x - 1.7, WELL.y - 3.3, 1.75), (WELL.x - 1.4, WELL.y - 2.9, 1.60), (WELL.x - 0.35, WELL.y - 1.40, 1.35), (WELL.x - 0.35, WELL.y - 1.40, 1.35), 34, 3.5)
 shot(T['t2'], T['p3'], (WELL.x + 1.5, WELL.y - 3.4, 1.7), (WELL.x + 1.1, WELL.y - 2.7, 1.5), (WELL.x, WELL.y, 0.7), (WELL.x - 0.1, WELL.y, 0.7), 30)
-# p3: bocor halus (zoom bubble klem)
-shot(T['p3'], t_kencang, (1.6, 3.9, 1.05), (1.5, 4.5, 0.95), (1.2, 5.6, 0.35), (1.2, 5.6, 0.35), 36, 3.2)
+# p3: bocor halus (zoom bubble klem r=0.72 di joint+(-0.1,-0.9,0.75); kamera di depan bubble)
+shot(T['p3'], t_kencang, (1.1, 3.0, 0.95), (1.15, 3.5, 0.85), (1.1, 4.7, 0.75), (1.1, 4.7, 0.75), 36, 3.2)
 # f3: klem + seal tape + pompa diturunkan
-shot(t_kencang, t_turun3, (RIG.x - 1.6, RIG.y - 2.0, 1.0), (RIG.x - 1.35, RIG.y - 1.65, 0.95), (RIG.x - 0.85, RIG.y, 0.42), (RIG.x - 0.9, RIG.y, 0.4), 40, 2.8)
+shot(t_kencang, t_turun3, (RIG.x - 2.4, RIG.y - 2.8, 1.25), (RIG.x - 2.0, RIG.y - 2.3, 1.10), (RIG.x - 0.85, RIG.y, 0.50), (RIG.x - 0.9, RIG.y, 0.48), 36, 3.0)
 shot(t_turun3, T['t3'], (RIG.x - 2.3, RIG.y - 2.8, 1.25), (RIG.x - 1.9, RIG.y - 2.2, 1.1), (RIG.x - 0.8, RIG.y, 0.5), (RIG.x - 0.85, RIG.y, 0.5), 34, 3.5)
 shot(T['t3'], T['p4'], (RIG.x - 3.2, RIG.y - 5.2, 2.1), (RIG.x - 2.6, RIG.y - 4.2, 1.8), (RIG.x - 0.4, RIG.y, 0.8), (RIG.x - 0.4, RIG.y + 0.3, 0.8), 32)
 # p4: berhenti kayuh -> air berhenti
-shot(T['p4'], T['f4'], (RIG.x - 2.0, RIG.y - 2.6, 1.2), (RIG.x - 1.6, RIG.y - 2.0, 1.1), (RIG.x - 0.7, RIG.y, 0.55), (RIG.x - 0.7, RIG.y, 0.5), 36, 3.2)
+shot(T['p4'], T['f4'], (RIG.x - 2.8, RIG.y - 3.4, 1.45), (RIG.x - 2.2, RIG.y - 2.6, 1.30), (RIG.x - 0.7, RIG.y, 0.65), (RIG.x - 0.7, RIG.y, 0.60), 34, 3.5)
 # f4: tandon naik menara -> gravity feed ke bedengan
 shot(T['f4'], t_tigameter, (TOWER.x + 2.6, TOWER.y - 4.6, 1.6), (TOWER.x + 2.2, TOWER.y - 3.6, 2.1), (TOWER.x, TOWER.y, 1.2), (TOWER.x, TOWER.y, 1.6), 34, 4.0)
 shot(t_tigameter, t_mengalir, (TOWER.x + 2.3, TOWER.y - 3.4, 4.6), (TOWER.x + 1.9, TOWER.y - 2.8, 4.2), (TOWER.x, TOWER.y, TOWER_H + 0.5), (TOWER.x, TOWER.y, TOWER_H + 0.4), 36, 3.5)
 shot(t_mengalir, T['t4'], (TOWER.x + 1.8, TOWER.y - 2.6, 3.6), (TOWER.x + 1.2, TOWER.y - 1.8, 2.4), (BEDS[0][0] - 0.5, BEDS[0][1], 0.3), (BEDS[0][0], BEDS[0][1], 0.3), 30)
 shot(T['t4'], T['payoff'], (BEDS[0][0] + 2.2, BEDS[0][1] - 2.8, 1.35), (BEDS[0][0] + 1.7, BEDS[0][1] - 2.0, 1.2), (BEDS[0][0], BEDS[0][1], 0.3), (BEDS[0][0], BEDS[0][1], 0.3), 34, 3.5)
 # payoff: tandon terisi, duduk santai
-shot(T['payoff'], t_terus, (TOWER.x + 1.7, TOWER.y - 2.4, TOWER_H + 1.2), (TOWER.x + 1.4, TOWER.y - 2.0, TOWER_H + 1.0), (TOWER.x, TOWER.y, TOWER_H + 0.45), (TOWER.x, TOWER.y, TOWER_H + 0.45), 38, 3.0)
+shot(T['payoff'], t_terus, (TOWER.x + 2.4, TOWER.y - 3.6, TOWER_H + 1.55), (TOWER.x + 2.0, TOWER.y - 3.0, TOWER_H + 1.35), (TOWER.x, TOWER.y, TOWER_H + 0.40), (TOWER.x, TOWER.y, TOWER_H + 0.40), 36, 3.0)
 shotw(t_terus, T['cta'], [(t_terus, (BENCH[0] + 2.0, BENCH[1] - 2.6, 1.3), (BENCH[0], BENCH[1], 0.55)),
                           (None, (BENCH[0] + 1.5, BENCH[1] - 1.9, 1.15), (BENCH[0], BENCH[1], 0.6))], 34, 3.5)
 # cta: rantai + pelindung + dudukan terkunci
-shot(T['cta'], t_terkunci, (RIG.x - 1.5, RIG.y - 1.9, 0.85), (RIG.x - 1.2, RIG.y - 1.5, 0.8), (RIG.x - 0.28, RIG.y + 0.065, 0.33), (RIG.x - 0.3, RIG.y, 0.34), 42, 2.8)
-shot(t_terkunci, T['outro'], (RIG.x - 1.3, RIG.y - 1.7, 0.95), (RIG.x - 1.1, RIG.y - 1.4, 0.9), (RIG.x - 0.55, RIG.y, 0.34), (RIG.x - 0.55, RIG.y, 0.34), 40, 3.0)
+shot(T['cta'], t_terkunci, (RIG.x - 2.1, RIG.y - 2.5, 1.05), (RIG.x - 1.8, RIG.y - 2.1, 0.95), (RIG.x - 0.28, RIG.y + 0.065, 0.40), (RIG.x - 0.3, RIG.y, 0.40), 38, 3.0)
+shot(t_terkunci, T['outro'], (RIG.x - 1.9, RIG.y - 2.3, 1.10), (RIG.x - 1.6, RIG.y - 1.9, 1.00), (RIG.x - 0.55, RIG.y, 0.40), (RIG.x - 0.55, RIG.y, 0.40), 36, 3.2)
 # outro: wide akhir, kembali ke WIDE0 (loop)
 shot(T['outro'], END, WIDE1[0], WIDE0[0], WIDE1[1], WIDE0[1], 26)
 

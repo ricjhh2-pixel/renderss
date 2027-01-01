@@ -372,9 +372,10 @@ def build_beds():
                 healthy.add((x, y, 0.20 + h / 2), (rnd.uniform(0.03, 0.05), rnd.uniform(0.02, 0.04), h),
                             rx=rnd.uniform(-0.15, 0.15), ry=rnd.uniform(-0.15, 0.15), rz=rnd.uniform(0, 3),
                             mi=rnd.randint(0, 1))
-                # layu: rebah ke bawah, kusam
-                wilt.add((x, y, 0.20 + h * 0.28), (rnd.uniform(0.03, 0.05), rnd.uniform(0.02, 0.04), h * 0.7),
-                         rx=rnd.uniform(0.9, 1.3) * (1 if rnd.random() < 0.5 else -1), ry=0, rz=rnd.uniform(0, 3),
+                # layu: merunduk lemas (tidak rebah total), kusam, daun ramping
+                wilt.add((x, y, 0.20 + h * 0.34), (rnd.uniform(0.02, 0.032), rnd.uniform(0.015, 0.025), h * 0.8),
+                         rx=rnd.uniform(0.55, 0.95) * (1 if rnd.random() < 0.5 else -1),
+                         ry=rnd.uniform(-0.2, 0.2), rz=rnd.uniform(0, 3),
                          mi=2 + rnd.randint(0, 1))
         hs = healthy.build(f'BedSehat_{i}', [M['leaf'], M['leaf2'], M['wilt'], M['wilt2']], parent=root)
         wl = wilt.build(f'BedLayu_{i}', [M['leaf'], M['leaf2'], M['wilt'], M['wilt2']], parent=root)
@@ -430,7 +431,7 @@ def build_tower():
     # keran + selang kecil ke bedengan
     cyl('TankTap', 0.025, 0.14, (0, -0.46, 0.12), M['chrome'], verts=10, rot=(math.pi / 2, 0, 0), parent=tank)
     text('TankLabel', '200 L', (0, -0.452, 0.45), 0.13, M['white'], rot=(math.pi / 2, 0, 0), parent=tank)
-    text('TankBrand', BRAND, (0.452, 0, 0.45), 0.10, M['white'], rot=(math.pi / 2, 0, math.pi / 2), parent=tank)
+    text('TankBrand', BRAND, (0.452, 0, -0.05), 0.10, M['white'], rot=(math.pi / 2, 0, math.pi / 2), parent=tank)
     # tangga
     for dx in (-0.22, 0.22):
         limb(f'LadRail_{dx}', 0.025, TOWER_H + 0.3, M['wood'], parent=t).location = (dx, -0.62, TOWER_H + 0.3)

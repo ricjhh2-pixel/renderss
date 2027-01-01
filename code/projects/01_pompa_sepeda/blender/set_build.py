@@ -173,16 +173,18 @@ def ground_plane():
 
 def scatter():
     rnd = random.Random(11)
+    _well2, _tower2, _gar2, _house2, _tree2 = (Vector(WELL[:2]), Vector(TOWER[:2]), Vector(GAR[:2]),
+                                               Vector(HOUSE[:2]), Vector(TREE[:2]))
     spots = []
     for i in range(420):
         x = rnd.uniform(-11, 11); y = rnd.uniform(-6, 14)
         if abs(x - RIG.x) < 1.6 and abs(y - RIG.y) < 1.2: continue
         if 3.4 < x < 6.0 and -0.2 < y < 6.4: continue          # kebun
-        if (Vector((x, y)) - WELL[:2]).length < 1.1: continue
-        if (Vector((x, y)) - TOWER[:2]).length < 1.0: continue
-        if (Vector((x, y)) - GAR[:2]).length < 2.8: continue
-        if (Vector((x, y)) - HOUSE[:2]).length < 2.2: continue
-        if (Vector((x, y)) - TREE[:2]).length < 1.2: continue
+        if (Vector((x, y)) - _well2).length < 1.1: continue
+        if (Vector((x, y)) - _tower2).length < 1.0: continue
+        if (Vector((x, y)) - _gar2).length < 2.8: continue
+        if (Vector((x, y)) - _house2).length < 2.2: continue
+        if (Vector((x, y)) - _tree2).length < 1.2: continue
         spots.append((x, y, 0.0))
     tufts = scatter_tufts('Tufts', spots, [M['grass_y'], M['leaf2'], M['grass']], seed=11)
     tufts.location = (0, 0, 0)
@@ -190,7 +192,7 @@ def scatter():
     bx = Boxes()
     for i in range(90):
         x = rnd.uniform(-11, 11); y = rnd.uniform(-5, 13)
-        if (Vector((x, y)) - WELL[:2]).length < 1.2 or (Vector((x, y)) - TOWER[:2]).length < 1.1: continue
+        if (Vector((x, y)) - _well2).length < 1.2 or (Vector((x, y)) - _tower2).length < 1.1: continue
         if 3.4 < x < 6.0 and -0.2 < y < 6.4: continue
         bx.dot((x, y, 0.035), 0.028, mi=rnd.randint(0, 2), squash=0.7)
         bx.add((x, y, 0.015), (0.012, 0.012, 0.03), mi=1)

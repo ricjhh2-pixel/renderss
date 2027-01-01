@@ -130,12 +130,36 @@ jobs:
           P="$PROJECT"
           ARG=""
           if [ "$MODE" = "preview" ] || [ "$MODE" = "stills" ]; then ARG="--preview"; fi
+          set +e
           if [ "$MODE" = "stills" ]; then
             xvfb-run -a -s "-screen 0 1280x1024x24" python3 code/tools/blender.py -b -y \
               --python "$P/blender/shots.py" -- "$P" $ARG --stills "$STILLS"
           else
             xvfb-run -a -s "-screen 0 1280x1024x24" python3 code/tools/blender.py -b -y \
               --python "$P/blender/shots.py" -- "$P" $ARG --save
+          fi
+          RC=$?
+          set -e
+          # Blender 5.3.1 headless kadang SIGSEGV saat exit setelah render selesai (exit 245).
+          # Kalau timeline + semua still/blend sudah ada, hasil dianggap sah.
+          if [ "$RC" -ne 0 ]; then
+            echo "Blender exit code $RC - cek hasil..."
+            OK=1
+            python3 -c "import json;json.load(open('$P/out/timeline.json'))" 2>/dev/null || OK=0
+            if [ "$MODE" = "stills" ]; then
+              for T in $(echo "$STILLS" | tr ',' ' '); do
+                F="$P/out/stills_preview/$(printf 't%06.2f.png' "$T")"
+                [ -f "$F" ] || { echo "still hilang: $F"; OK=0; }
+              done
+            else
+              ls "$P"/out/scene*.blend >/dev/null 2>&1 || OK=0
+            fi
+            if [ "$OK" -eq 1 ]; then
+              echo "Semua hasil ada -> crash-at-exit Blender diabaikan"
+            else
+              echo "Hasil tidak lengkap -> gagal"
+              exit 1
+            fi
           fi
           TOTAL="$(python3 -c "import json; print(json.load(open('$P/out/timeline.json'))['frames'])")"
           echo "frames=$TOTAL" >> "$GITHUB_OUTPUT"
@@ -225,7 +249,17 @@ jobs:
           if [ "$MODE" = "preview" ]; then BLEND="$P/out/scene_preview.blend"; else BLEND="$P/out/scene.blend"; fi
           echo "Render frames $S..$E dari $TOTAL"
           mkdir -p "$P/out/frames_preview" "$P/out/frames"
+          set +e
           xvfb-run -a -s "-screen 0 1280x1024x24" "$PWD/.blender/blender" -b "$BLEND" -s "$S" -e "$E" -a
+          RC=$?
+          set -e
+          N=$(ls "$P/out/frames_preview" "$P/out/frames" 2>/dev/null | grep -c '\.png$' || true)
+          WANT=$(( E - S + 1 ))
+          if [ "$RC" -ne 0 ] && [ "$N" -lt "$WANT" ]; then
+            echo "Blender exit $RC, frame lengkap $N/$WANT -> gagal"
+            exit 1
+          fi
+          echo "frames selesai: $N/$WANT (exit code $RC diabaikan jika lengkap)"
           ls "$P/out/frames_preview" 2>/dev/null | wc -l || true
           ls "$P/out/frames" 2>/dev/null | wc -l || true
 

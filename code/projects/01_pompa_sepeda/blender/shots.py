@@ -582,13 +582,15 @@ track(cc, 'scale', [(0, (0.01, 0.01, 0.01), 'cut'), (t_pelindung - 0.2, (0.01, 0
 vis(clamp, onoff([(t_terkunci - 0.2, END)]))
 track(clamp, 'scale', [(0, (0.01, 0.01, 0.01), 'cut'), (t_terkunci - 0.2, (0.01, 0.01, 0.01), 'cut'),
                        (t_terkunci + 0.25, (1.1, 1.1, 1.1), 'lin'), (t_terkunci + 0.45, (1, 1, 1), 'lin')])
-# cahaya peringatan kecil di pelindung
+# cahaya peringatan kecil di pelindung (Emission Strength = INPUT node Principled, bukan node)
 warn = MAT['warn']
 try:
-    ws = sock('warn', 'Emission Strength')
-    track(ws, 'default_value', [(0, 0.0, 'cut'), (t_bahaya, 2.2, 'lin'), (T['outro'], 1.2, 'lin')])
+    _wb = next(n for n in warn.node_tree.nodes if n.type == 'BSDF_PRINCIPLED')
+    if 'Emission Strength' in _wb.inputs:
+        track(_wb.inputs['Emission Strength'], 'default_value',
+              [(0, 0.0, 'cut'), (t_bahaya, 2.2, 'lin'), (T['outro'], 1.2, 'lin')])
 except Exception as e:
-    print('warn sock', e)
+    print('warn emit', e)
 
 # ---------------- Gayung Budi (menyiram di hook & payoff) ----------------
 can = S['can']

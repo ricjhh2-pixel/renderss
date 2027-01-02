@@ -1,3 +1,4 @@
+# Updated to force workflow_dispatch re-registration
 name: Render Three.js Explainer
 
 on:

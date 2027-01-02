@@ -1,0 +1,319 @@
+name: Render Three.js Explainer
+
+on:
+  workflow_dispatch:
+    inputs:
+      project:
+        description: "Project folder"
+        required: true
+        default: "threejs-explainer"
+      mode:
+        type: choice
+        options: [preview, hd]
+        default: preview
+      shards:
+        description: "Number of parallel shards"
+        required: false
+        default: "8"
+      tag:
+        required: false
+        default: ""
+      voice_mode:
+        description: "auto = use existing vo.wav; force = regenerate"
+        type: choice
+        options: [auto, force]
+        default: auto
+
+permissions:
+  contents: write
+
+env:
+  PROJECT: ${{ github.event.inputs.project }}
+  MODE: ${{ github.event.inputs.mode }}
+  SHARDS: ${{ github.event.inputs.shards }}
+  TAG: ${{ github.event.inputs.tag }}
+  VOICE_MODE: ${{ github.event.inputs.voice_mode }}
+  PYTHONUNBUFFERED: "1"
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    outputs:
+      ver: ${{ steps.ver.outputs.ver }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+          cache-dependency-path: ${{ env.PROJECT }}/package-lock.json
+
+      - name: Install dependencies
+        working-directory: ${{ env.PROJECT }}
+        run: npm ci
+
+      - name: Build
+        working-directory: ${{ env.PROJECT }}
+        run: npm run build
+
+      - name: Setup Python for TTS
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends python3-venv python3-pip ffmpeg
+
+      - name: Generate voice (Gemini TTS) + word timing
+        if: inputs.mode != 'voice'
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        working-directory: ${{ env.PROJECT }}
+        run: |
+          set -euo pipefail
+          mkdir -p audio
+          # Skip if vo.wav exists and not forcing
+          if [ -f "audio/vo.wav" ] && [ "$VOICE_MODE" != "force" ] && [ "$MODE" != "voice" ]; then
+            echo "audio/vo.wav already exists -> skip TTS (voice_mode=force to regenerate)"
+            exit 0
+          fi
+          if [ -z "${GEMINI_API_KEY:-}" ]; then
+            echo "ERROR: GEMINI_API_KEY secret not set"
+            exit 1
+          fi
+
+          # Generate voice using Gemini TTS (voice: puck, Indonesian)
+          python3 - <<'PYEOF'
+import os, asyncio, wave, sys
+sys.path.insert(0, '.')
+
+async def gen_voice():
+    try:
+        import google.generativeai as genai
+    except ImportError:
+        import subprocess, sys
+        subprocess.check_call([sys.executable, '-m', 'pip', 'install', '-q', 'google-generativeai'])
+        import google.generativeai as genai
+
+    genai.configure(api_key=os.environ['GEMINI_API_KEY'])
+
+    # Script bahasa Indonesia untuk "Pompa Air dari Sepeda Bekas"
+    script = """Hai, Pak Dani di sini. Pernah nggak sih kebun kering tapi sumurnya jauh? Capek ngaduk-aduk gayung, air nggak pernah sampai. Nah, lihat ini: sepeda bekas di dudukan besi, ditambah pompa, sabuk, selang — jadi BICYCLE-POWERED PUMP. Kayuh sebentar, hisapan CHECK VALVE nangkep air, SUCTION LIFT tarik naik lewat pipa bening. Air masuk tandon 200 L di menara 3 meter. Buka keran, GRAVITY FEED jalan otomatis. Bedengan layu jadi hijau, ibu nggak perlu ngaduk gayung lagi. Mau coba? Rantai, pelindung, dudukan — semuanya terkunci aman. Begitulah cara Pak Dani nyiramin kebun tanpa capek. Jadi, ngapain nunggu? Yuk bangun sendiri!"""
+
+    model = genai.GenerativeModel('gemini-2.5-flash-preview-tts')
+    response = await model.generate_content_async(
+        script,
+        generation_config={
+            "response_modalities": ["AUDIO"],
+            "speech_config": {
+                "voice_config": {
+                    "prebuilt_voice_config": {"voice_name": "puck"}
+                }
+            }
+        }
+    )
+
+    audio_data = response.candidates[0].content.parts[0].inline_data.data
+    with open('audio/vo_raw.wav', 'wb') as f:
+        f.write(audio_data)
+
+    # Convert to proper WAV (16-bit, 24kHz mono)
+    import wave, struct
+    with wave.open('audio/vo_raw.wav', 'rb') as rf:
+        params = rf.getparams()
+        frames = rf.readframes(params.nframes)
+    with wave.open('audio/vo.wav', 'wb') as wf:
+        wf.setnchannels(1)
+        wf.setsampwidth(2)
+        wf.setframerate(24000)
+        wf.writeframes(frames)
+
+    print(f"Generated vo.wav: {os.path.getsize('audio/vo.wav')} bytes")
+
+asyncio.run(gen_voice())
+PYEOF
+
+          # Word timing alignment with faster-whisper
+          python3 -m pip install -q faster-whisper
+          python3 - <<'PYEOF'
+import os, json, sys
+try:
+    from faster_whisper import WhisperModel
+    model = WhisperModel("small", device="cpu", compute_type="int8")
+    segments, info = model.transcribe("audio/vo_raw.wav", language="id", word_timestamps=True)
+    words = []
+    idx = 0
+    for seg in segments:
+        if hasattr(seg, 'words') and seg.words:
+            for w in seg.words:
+                words.append({"word": w.word.strip(), "start": round(w.start, 3), "end": round(w.end, 3), "index": idx})
+                idx += 1
+        else:
+            # Fallback: split segment text
+            for w in seg.text.strip().split():
+                dur = (seg.end - seg.start) / max(len(seg.text.split()), 1)
+                words.append({"word": w.strip(), "start": round(seg.start + words.__len__() * dur, 3), "end": round(seg.start + (words.__len__() + 1) * dur, 3), "index": idx})
+                idx += 1
+    with open("audio/vo_words.json", "w") as f:
+        json.dump({"words": words, "duration": info.duration}, f, ensure_ascii=False, indent=1)
+    print(f"Aligned {len(words)} words")
+except Exception as e:
+    print(f"Whisper failed: {e}, using proportional estimate")
+    # Proportional fallback
+    import wave
+    with wave.open("audio/vo.wav", "rb") as wf:
+        dur = wf.getnframes() / wf.getframerate()
+    script = open("script_vo.txt").read() if os.path.exists("script_vo.txt") else ""
+    words = script.split()
+    words_json = []
+    for i, w in enumerate(words):
+        ws = i * dur / max(len(words), 1)
+        we = (i + 1) * dur / max(len(words), 1)
+        words_json.append({"word": w.strip(), "start": round(ws, 3), "end": round(we, 3), "index": i})
+    with open("audio/vo_words.json", "w") as f:
+        json.dump({"words": words_json, "duration": dur}, f, ensure_ascii=False, indent=1)
+PYEOF
+
+      - name: Commit voice assets
+        working-directory: ${{ env.PROJECT }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add audio/vo.wav audio/vo_words.json
+          if ! git diff --cached --quiet; then
+            git commit -m "voice: vo.wav + vo_words.json (puck, Indonesian)"
+            git push origin HEAD:main || echo "push failed, continue with local files"
+          else
+            echo "voice assets unchanged"
+          fi
+
+      - name: Version
+        id: ver
+        run: |
+          VER="${TAG:-${MODE}_v${{ github.run_number }}}"
+          echo "ver=$VER" >> "$GITHUB_OUTPUT"
+
+      - name: Upload build
+        uses: actions/upload-artifact@v4
+        with:
+          name: build
+          path: |
+            ${{ env.PROJECT }}/dist/
+            ${{ env.PROJECT }}/audio/vo.wav
+            ${{ env.PROJECT }}/audio/vo_words.json
+          if-no-files-found: error
+
+  render:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3, 4, 5, 6, 7]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Install dependencies
+        working-directory: ${{ env.PROJECT }}
+        run: npm ci
+
+      - name: Install Chromium
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends chromium
+
+      - name: Download build
+        uses: actions/download-artifact@v4
+        with:
+          name: build
+          path: ${{ env.PROJECT }}
+
+      - name: Render shard ${{ matrix.shard }} / ${{ env.SHARDS }}
+        env:
+          SHARD: ${{ matrix.shard }}
+          TOTAL_SHARDS: ${{ env.SHARDS }}
+        working-directory: ${{ env.PROJECT }}
+        run: |
+          npx tsx scripts/render-headless.ts --shard=$SHARD --shards=$TOTAL_SHARDS
+
+      - name: Upload frames shard ${{ matrix.shard }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: frames-${{ matrix.shard }}
+          path: frames/
+          if-no-files-found: error
+
+  finish:
+    needs: [build, render]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Download build
+        uses: actions/download-artifact@v4
+        with:
+          name: build
+          path: ${{ env.PROJECT }}
+
+      - name: Download all frames
+        uses: actions/download-artifact@v4
+        with:
+          pattern: frames-*
+          path: ${{ env.PROJECT }}/frames_merge
+          merge-multiple: true
+
+      - name: Create video with ffmpeg (video only)
+        working-directory: ${{ env.PROJECT }}
+        run: |
+          mkdir -p output
+          ffmpeg -y -framerate 30 -i frames_merge/frame_%06d.png \
+            -c:v libx264 -preset slow -crf 18 \
+            -pix_fmt yuv420p -movflags +faststart \
+            output/video_${MODE}_${{ needs.build.outputs.ver }}.mp4
+
+      - name: Mix audio + video
+        working-directory: ${{ env.PROJECT }}
+        run: |
+          ffmpeg -y \
+            -i output/video_${MODE}_${{ needs.build.outputs.ver }}.mp4 \
+            -i audio/vo.wav \
+            -c:v copy -c:a aac -b:a 128k \
+            -map 0:v:0 -map 1:a:0 \
+            -shortest \
+            output/final_${MODE}_${{ needs.build.outputs.ver }}.mp4
+
+      - name: Upload final video
+        uses: actions/upload-artifact@v4
+        with:
+          name: video-${{ env.MODE }}-${{ needs.build.outputs.ver }}
+          path: ${{ env.PROJECT }}/output/final_${MODE}_${{ needs.build.outputs.ver }}.mp4
+
+      - name: Publish to renders branch
+        if: github.ref == 'refs/heads/main'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if git fetch origin renders 2>/dev/null && git show-ref --verify --quiet refs/remotes/origin/renders; then
+            git checkout -f -B renders origin/renders
+          else
+            git checkout -f --orphan renders
+            git rm -rf --cached . >/dev/null 2>&1 || true
+            find . -mindepth 1 -maxdepth 1 ! -name .git -exec rm -rf {} +
+          fi
+          RUN="runs/run${GITHUB_RUN_NUMBER}_${MODE}"
+          mkdir -p "$RUN"
+          cp -r ${{ env.PROJECT }}/output/. "$RUN/"
+          git add -A "$RUN"
+          git commit -m "three.js render run #${GITHUB_RUN_NUMBER} (${MODE})" || echo "no changes"
+          git push origin renders
+          echo "Published to branch renders: $RUN"

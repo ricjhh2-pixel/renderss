@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Three.js Explainer — @KebunPakDani</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    html, body { overflow: hidden; height: 100%; background: #0d1b2a; touch-action: none; }
+    #app { width: 100%; height: 100%; position: relative; }
+    canvas { display: block; }
+    .overlay { position: fixed; pointer-events: none; z-index: 10; color: #fff; font-family: system-ui, sans-serif; }
+    #title { top: 4%; left: 0; right: 0; text-align: center; text-shadow: 0 2px 12px rgba(0,0,0,.5); }
+    #title h1 { font-size: clamp(20px, 4.5vw, 34px); font-weight: 800; }
+    #title p { font-size: clamp(11px, 2.2vw, 15px); opacity: .85; margin-top: 6px; }
+    #brand { bottom: 2.5%; right: 3%; font-size: clamp(11px, 2.4vw, 14px); font-weight: 700; opacity: .92; }
+    #status { bottom: 5%; left: 50%; transform: translateX(-50%); background: rgba(10,25,45,.72); padding: 10px 22px; border-radius: 999px; font-size: clamp(12px, 2.6vw, 16px); font-weight: 600; border: 1px solid rgba(255,255,255,.18); backdrop-filter: blur(6px); white-space: nowrap; }
+    #status.done { background: rgba(22,101,52,.85); border-color: rgba(134,239,172,.5); }
+  </style>
+</head>
+<body>
+  <div id="app"></div>
+  <div id="title" class="overlay"><h1>Pompa Air dari Sepeda Bekas</h1><p>Kayuh → air naik → tandon terisi → kebun hidup</p></div>
+  <div id="brand" class="overlay">@KebunPakDani</div>
+  <div id="status" class="overlay">🚀 Memuat pipeline three.js…</div>
+  <script type="module" src="/src/main.ts"></script>
+</body>
+</html>
